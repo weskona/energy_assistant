@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Savings on the height of the dials:** the savings block of the card *Right now* starts at the top, on the same height as the dials, instead of standing in the middle of the column.
 - **Storage dial too low when idle:** with an idle storage (no *Empty at* line) the dial of the storage card sat lower than the one of the self-sufficiency. The dials of the storages now stand at the top, on the same height, whatever the storage does.
 
 ### Changed

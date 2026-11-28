@@ -129,7 +129,7 @@ const STYLE = `
 .resgrid.three .resm>.bline:last-child{margin-top:auto}
 .stackleg,.resm .bline{line-height:20px;min-height:20px}
 .resm .bline{align-items:center}
-.resgrid.three .resr{padding-left:22px}
+.resgrid.three .resr{padding-left:22px;justify-content:flex-start}
 .resgrid.three .resnum{font-size:44px;margin-top:0;gap:16px}
 .resgrid.three .resnum small{font-size:16px}
 .resgrid.three .pig{display:none}
