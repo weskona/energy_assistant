@@ -1,6 +1,7 @@
 // Tests for the panel calculation logic (node --test), no browser needed.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 
 let Panel;
 globalThis.HTMLElement = class {
@@ -5647,4 +5648,12 @@ test("picture: the grid comes in underground, the box is the junction: sun and s
   assert.match(html, /<g class="car" transform="translate\(-62 0\)">/);
   assert.match(html, /<g class="bushes">/);
   assert.doesNotMatch(html, /<rect x="82" y="182" width="86" height="76"/); // the garage is gone
+});
+
+test("consumption tab: the period picker stands over the card (not over the picture), the picture is as big as in the Power tab", () => {
+  const src = fs.readFileSync(new URL("../custom_components/energy_assistant/frontend/energy-assistant-panel.js", import.meta.url), "utf8");
+  assert.match(src, /\.eb-card\.pickbar\{[^}]*margin-left:var\(--pickl,0\)/); // starts where the card starts
+  assert.match(src, /@media \(max-width:640px\)\{\.eb-card\.pickbar\{margin-left:0\}/); // on a phone it takes the whole width
+  assert.match(src, /Math\.min\(cardBox\.top - pad - tabsTop, 80\)/); // the picture is sized like next to the card of the Power tab
+  assert.match(src, /content\.style\.setProperty\("--pickl"/);
 });

@@ -51,7 +51,7 @@ const STYLE = `
 .bpick{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
 .bpick .segs{margin-top:0}
 .bpick .nav{display:flex;align-items:center;gap:8px;margin-left:auto}
-.eb-card.pickbar{padding:8px 16px;border-radius:16px}
+.eb-card.pickbar{padding:8px 16px;border-radius:16px;margin-left:var(--pickl,0)}
 .pickbar .bpick{margin-top:0}
 .pickbar .seg{padding:3px 12px;line-height:1.25}
 .bpick .lab{min-width:11em;text-align:center;font-weight:600;font-size:14px}
@@ -156,9 +156,9 @@ const STYLE = `
 .stackleg b{width:10px;height:10px;border-radius:3px}
 .stackleg.many{flex-wrap:wrap}
 .stackleg em{font-style:normal;font-weight:700;color:var(--eb-text)}
-.rbars{display:flex;gap:14px;margin-top:20px}
+.rbars{display:flex;gap:14px;margin-top:10px}
 .rbar{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px}
-.rcol{width:100%;height:96px;display:flex;align-items:flex-end;border-bottom:1px solid var(--eb-line)}
+.rcol{width:100%;height:34px;display:flex;align-items:flex-end;border-bottom:1px solid var(--eb-line)}
 .rcol i{display:block;width:100%;border-radius:8px 8px 0 0;opacity:.92;box-shadow:0 0 16px -2px rgba(255,255,255,.25)}
 .rcol i:hover{opacity:1}
 .rbar span{font-size:12px;color:var(--eb-dim);white-space:nowrap}
@@ -168,16 +168,16 @@ const STYLE = `
 .resper{font-size:14px;font-weight:500;color:var(--eb-muted);white-space:nowrap}
 .ressave .resbig{font-size:32px;white-space:nowrap}
 .resgrid.three .ressave .resub2{margin-top:10px}
-.resself{display:flex;align-items:center;gap:18px;padding-bottom:18px}
+.resself{display:flex;align-items:center;gap:16px;padding-bottom:8px}
 .resnum .resself{margin-left:auto;padding-bottom:0;font-size:16px}
 .pwr{display:flex;flex-direction:column;flex:none}
 .resbreak{display:flex;gap:12px;margin-top:2px;font-size:13px;font-weight:500;line-height:1.3;color:var(--eb-dim);white-space:nowrap}
 .resbreak b{color:var(--eb-text);font-weight:700}
 .resbreak .wb b{color:var(--ea-wallbox, #34d399)}
-.resring{position:relative;flex:none;width:96px;height:96px}
-.resring .donut{width:96px;height:96px;display:block;filter:drop-shadow(0 0 7px rgba(52,211,153,.45))}
+.resring{position:relative;flex:none;width:72px;height:72px}
+.resring .donut{width:72px;height:72px;display:block;filter:drop-shadow(0 0 7px rgba(52,211,153,.45))}
 .resring .mid{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex}
-.ressave{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:18px;border-top:1px solid var(--eb-line)}
+.ressave{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:12px;border-top:1px solid var(--eb-line)}
 .ressave .pig{flex:none;display:flex}
 .resr>.ressave:first-child{border-top:0;padding-top:0}
 .resfoot{margin:22px -28px -24px;padding:16px 28px;border-radius:0 0 var(--eb-radius-card) var(--eb-radius-card);background:var(--eb-tile);border-top:1px solid var(--eb-tile-border);color:var(--eb-muted);font-size:14.5px}
@@ -197,7 +197,7 @@ const STYLE = `
 .resillu .glowa{filter:drop-shadow(0 0 9px rgba(255,200,100,.8))}
 .resfoot{padding-left:112px}
 }
-@media (max-width:640px){.apill .atext{display:none}.apill{padding:8px 10px}.resgrid,.resgrid.three{grid-template-columns:minmax(0,1fr);row-gap:20px}.resl{padding-right:0;border-right:0}.resm{padding:0;border-right:0}.resr{padding-left:0}.resdrive{margin-left:0;flex-basis:100%}.resnum{font-size:40px}.eb-card.res{padding:18px}.resfoot{margin:18px -18px -18px;padding:14px 18px}}
+@media (max-width:640px){.eb-card.pickbar{margin-left:0}.apill .atext{display:none}.apill{padding:8px 10px}.resgrid,.resgrid.three{grid-template-columns:minmax(0,1fr);row-gap:20px}.resl{padding-right:0;border-right:0}.resm{padding:0;border-right:0}.resr{padding-left:0}.resdrive{margin-left:0;flex-basis:100%}.resnum{font-size:40px}.eb-card.res{padding:18px}.resfoot{margin:18px -18px -18px;padding:14px 18px}}
 .tiles.compact{grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px;margin-top:12px}
 .tiles.compact .eb-tile{padding:8px 10px}
 .tiles.compact .eb-label{font-size:10.5px}
@@ -5876,6 +5876,9 @@ class EnergyAssistantPanel extends HTMLElement {
   _fitPicture() {
     const heroes = this.shadowRoot?.querySelectorAll?.(".reshero");
     const tabsTop = this.shadowRoot?.querySelector?.(".tabs")?.getBoundingClientRect().top;
+    const content = this.shadowRoot?.getElementById?.("content");
+    // The period picker of the Consumption tab stands over the card, not over the picture: it starts where the card starts
+    content?.style.removeProperty("--pickl");
     if (!heroes || tabsTop == null) return;
     for (const hero of heroes) {
       const svg = hero.querySelector(".resillu svg");
@@ -5887,13 +5890,16 @@ class EnergyAssistantPanel extends HTMLElement {
       // The height of the picture that puts its top on the top of the tab bar. The picture is as wide as its column plus the
       // 24 % of it (less 30 px) that reaches into the card: the grass goes under the edge of the card, the house ends a little
       // before it, so the border of the card stays visible. It is as high as its drawing allows. The card beside it keeps a minimum width, so the picture gives way when needed.
-      const height = (cardBox.top - pad - tabsTop + cardBox.height + 8) / (1 - frac);
+      // The picture is as big as next to the card of the Power tab (the card there stands 80 px below the tab bar), also when
+      // something else (the period picker) stands above the card.
+      const height = (Math.min(cardBox.top - pad - tabsTop, 80) + cardBox.height + 8) / (1 - frac);
       const ratio = (svg.viewBox?.baseVal?.width || 424) / 290;
       const resx = parseFloat(hero.style.getPropertyValue("--resx")) || 1;
       const room = hero.clientWidth - 880;
       const pic = Math.max(240, Math.min((height * ratio + 30) / 1.24, room)) / resx;
       const cur = parseFloat(hero.style.getPropertyValue("--pic")) || 0;
       if (Math.abs(pic - cur) >= 2) hero.style.setProperty("--pic", `${pic.toFixed(1)}px`);
+      if (content && getComputedStyle(hero.querySelector(".resillu")).display !== "none") content.style.setProperty("--pickl", `${(pic * resx).toFixed(1)}px`);
       // Where the size was limited: keep the drawing below the top of the page
       const box = svg.getBoundingClientRect();
       const sunTop = box.top + box.height * frac;
