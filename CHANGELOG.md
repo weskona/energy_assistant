@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Storage dial too low when idle:** with an idle storage (no *Empty at* line) the dial of the storage card sat lower than the one of the self-sufficiency. The dials of the storages now stand at the top, on the same height, whatever the storage does.
+
 ### Changed
 
 - **Wallbox line under the power:** while a car charges, a line right under the big power of the card *Right now* says what the house uses without the wallbox and what the wallbox takes (*House 500 W · Wallbox 1,350 W*). Without a charging car the line is not there.

@@ -126,7 +126,7 @@ const STYLE = `
 .resgrid.three{align-items:stretch}
 .resgrid.three .resl{padding-right:22px;display:flex;flex-direction:column}
 .resgrid.three .hbars{margin-top:auto;padding-top:22px}
-.resgrid.three .resm>:last-child{margin-top:auto}
+.resgrid.three .resm>.bline:last-child{margin-top:auto}
 .stackleg,.resm .bline{line-height:20px;min-height:20px}
 .resm .bline{align-items:center}
 .resgrid.three .resr{padding-left:22px}
@@ -134,7 +134,7 @@ const STYLE = `
 .resgrid.three .resnum small{font-size:16px}
 .resgrid.three .pig{display:none}
 .resgrid.three .ressave .resbig{font-size:26px}
-.resm{padding:0 22px;border-right:1px solid var(--eb-line);display:flex;flex-direction:column;justify-content:center;gap:8px;min-width:0}
+.resm{padding:0 22px;border-right:1px solid var(--eb-line);display:flex;flex-direction:column;justify-content:flex-start;gap:8px;min-width:0}
 .resm .dials{display:flex;flex-direction:column;gap:10px}
 .resm .bline{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--eb-dim)}
 .resm .bline b{font-size:15px;color:var(--eb-text)}
