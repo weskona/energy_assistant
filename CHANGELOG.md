@@ -10,15 +10,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Two savings lines that are always both there:** the block of the card *Right now* no longer switches between *Savings per hour* and *Savings today* (it showed the hourly value until the statistics of today were loaded, or when there was no saving yet). Both are always shown, per hour above, today (money and kWh) below; today shows a dash until its statistics are loaded.
+- **Wallbox line under the power:** while a car charges, a line right under the big power of the card *Right now* says what the house uses without the wallbox and what the wallbox takes (*House 500 W · Wallbox 1,350 W*). Without a charging car the line is not there.
 
 ### Fixed
 
 - **Savings on the height of the dials:** the savings block of the card *Right now* starts at the top, on the same height as the dials, instead of standing in the middle of the column.
 - **Storage dial too low when idle:** with an idle storage (no *Empty at* line) the dial of the storage card sat lower than the one of the self-sufficiency. The dials of the storages now stand at the top, on the same height, whatever the storage does.
 
-### Changed
-
-- **Wallbox line under the power:** while a car charges, a line right under the big power of the card *Right now* says what the house uses without the wallbox and what the wallbox takes (*House 500 W · Wallbox 1,350 W*). Without a charging car the line is not there.
 
 ## [0.41.0] - 2026-11-27
 
