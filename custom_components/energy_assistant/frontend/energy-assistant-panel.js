@@ -3431,7 +3431,7 @@ class EnergyAssistantPanel extends HTMLElement {
     // The self-sufficiency as a dial: green is what you cover yourself, blue the share from the grid
     const ring = autarky != null ? this._liveDial([{ value: autarky, color: "var(--eb-green)" }, { value: 100 - autarky, color: "var(--eb-blue)" }], RES_ART.house, autarky, this._t("autarky")) : "";
     // What the sun saves (Tariffy), two blocks that are always both there: what it saves per hour right now, and below it
-    // what it saved today (in money and kWh, from the statistics of today; a dash until they are loaded)
+    // what it saved today (in money and kWh, from the statistics of today; 0 until they are loaded)
     const price = this._price(), feed = this._feedInTariff();
     let savings = "";
     if (price) {
@@ -3440,13 +3440,11 @@ class EnergyAssistantPanel extends HTMLElement {
       const gain = price.value - (feed ?? 0);
       const perHour = ((cur.direct || 0) / 1000) * gain + ((cur.discharge || 0) / 1000) * (price.value - (feed ?? 0) / (eta ?? 1));
       const [hn, sym] = this._money(Math.max(0, perHour), price.currency, 2);
-      let today = `<div class="resbig">–</div>`;
-      if (day?.solar != null) {
-        const saved = this._savedBy(day, price.value, feed);
-        const [n] = this._money(saved.money, price.currency, 2);
-        const kwhTxt = saved.kwh.toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-        today = `<div class="resbig">${n} ${esc(sym)} <span class="resper">${esc(kwhTxt)} kWh</span></div>`;
-      }
+      // Until the statistics of today are loaded (or without a production counter) it is 0
+      const saved = day?.solar != null ? this._savedBy(day, price.value, feed) : { money: 0, kwh: 0 };
+      const [n] = this._money(saved.money, price.currency, 2);
+      const kwhTxt = saved.kwh.toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+      const today = `<div class="resbig">${n} ${esc(sym)} <span class="resper">${esc(kwhTxt)} kWh</span></div>`;
       savings = `<div class="ressave" title="${esc(this._t("resSavingTip"))}"><div><div class="reslab">${esc(this._t("resCost"))}</div>
         <div class="resub">${esc(this._t("resSaving"))} ${esc(this._t("resPerHour"))}</div>
         <div class="resbig">${hn} ${esc(sym)}</div>

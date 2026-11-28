@@ -5406,10 +5406,10 @@ function savingsPanel(price, feed, eta, totals) {
 }
 
 test("power tab: the savings box always shows both, per hour right now and today (money and kWh)", () => {
-  // today is not loaded yet: the hourly value is there, today is a dash
+  // today is not loaded yet: the hourly value is there, today is 0
   const early = savingsPanel(0.4, 0.1, null)._renderHouse();
   assert.match(early, /Savings per hour<\/div>\s*<div class="resbig">[^<]*€/);
-  assert.match(early, /Savings today<\/div><div class="resbig">–<\/div>/);
+  assert.match(early, /Savings today<\/div><div class="resbig">0[.,]00 €? ?[^<]*<span class="resper">0[.,]0 kWh<\/span>/);
   // consumption 20, import 5, discharge 5: 10 kWh direct and 5 kWh from the storage, 15 kWh at 0.40 - 0.10 = 0.30: 4.50
   const html = savingsPanel(0.4, 0.1, null, { solar: 20, exp: 4, chg: 6, dis: 5, imp: 5, cons: 20 })._renderHouse();
   assert.match(html, /Savings per hour/);
