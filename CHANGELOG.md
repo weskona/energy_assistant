@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Wallbox line under the power:** while a car charges, a line right under the big power of the card *Right now* says what the house uses without the wallbox and what the wallbox takes (*House 500 W · Wallbox 1,350 W*). Without a charging car the line is not there.
+
 ## [0.41.0] - 2026-11-27
 
 ### Changed

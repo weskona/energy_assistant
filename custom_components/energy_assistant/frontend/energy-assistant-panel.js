@@ -169,6 +169,10 @@ const STYLE = `
 .ressave .resbig{font-size:32px;white-space:nowrap}
 .resself{display:flex;align-items:center;gap:18px;padding-bottom:18px}
 .resnum .resself{margin-left:auto;padding-bottom:0;font-size:16px}
+.pwr{display:flex;flex-direction:column;flex:none}
+.resbreak{display:flex;gap:12px;margin-top:2px;font-size:13px;font-weight:500;line-height:1.3;color:var(--eb-dim);white-space:nowrap}
+.resbreak b{color:var(--eb-text);font-weight:700}
+.resbreak .wb b{color:var(--ea-wallbox, #34d399)}
 .resring{position:relative;flex:none;width:96px;height:96px}
 .resring .donut{width:96px;height:96px;display:block;filter:drop-shadow(0 0 7px rgba(52,211,153,.45))}
 .resring .mid{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex}
@@ -415,6 +419,8 @@ const STRINGS = {
     liveTitle: "Right now",
     liveHouse: "Consumption now",
     liveFeed: "Feed-in",
+    liveHouseOnly: "House",
+    liveWallbox: "Wallbox",
     resPerHour: "per hour",
     resToday: "today",
     liveFootSelf: "Right now you cover **{pct} %** of your electricity needs yourself.",
@@ -824,6 +830,8 @@ const STRINGS = {
     liveTitle: "Jetzt",
     liveHouse: "Verbrauch jetzt",
     liveFeed: "Einsp.",
+    liveHouseOnly: "Haus",
+    liveWallbox: "Wallbox",
     resPerHour: "pro Stunde",
     resToday: "heute",
     liveFootSelf: "Gerade decken Sie **{pct} %** Ihres Strombedarfs selbst.",
@@ -3412,6 +3420,11 @@ class EnergyAssistantPanel extends HTMLElement {
     const bars = `<div class="stackh" role="img" aria-label="${esc(parts.map(([l, w]) => `${l} ${kw(w)}`).join(", "))}">${parts.map(([label, w, color]) => `<i style="flex:${w.toFixed(2)};background:${color}" data-tipj="${esc(JSON.stringify({ t: label, r: [[color, kw(w), label]] }))}"></i>`).join("")}</div>
       <div class="stackleg${sources.length > 3 ? " many" : ""}">${sources.map(([label, w, color]) => `<span><b style="background:${color}"></b>${esc(label)} <em>${esc(kw(w))}</em></span>`).join("")}</div>`;
     const battery = this._liveBattery(cur);
+    // While a car charges: under the power of the house what the house uses itself and what the wallbox takes (the wallbox
+    // is part of the house power); without a charging car there is no extra line
+    const split = ev != null && cur.house != null
+      ? `<div class="resbreak"><span>${esc(this._t("liveHouseOnly"))} <b>${esc(kw(Math.max(0, cur.house - ev)))}</b></span><span class="wb">${esc(this._t("liveWallbox"))} <b>${esc(kw(ev))}</b></span></div>`
+      : "";
     const [val, unit] = fmtPower(cur.house);
     const autarky = cur.autarky != null ? Math.round(cur.autarky) : null;
     // The self-sufficiency as a dial: green is what you cover yourself, blue the share from the grid
@@ -3441,7 +3454,7 @@ class EnergyAssistantPanel extends HTMLElement {
       <div class="eb-card eb-card--glow res"><div class="row"><span class="eb-title">${esc(this._t("liveTitle"))}</span></div>
       <div class="resgrid${battery ? " three" : ""}">
         <div class="resl">
-          <div class="resnum"><span class="rn">${val}<small>${unit}</small></span>${ring}</div>
+          <div class="resnum"><div class="pwr"><span class="rn">${val}<small>${unit}</small></span>${split}</div>${ring}</div>
           <div class="hbars">${bars}</div></div>
         ${battery}<div class="resr">${savings}</div>
       </div>${foot ? `<div class="resfoot">${footHtml}</div>` : ""}</div></div>`;

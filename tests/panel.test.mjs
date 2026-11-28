@@ -5569,3 +5569,23 @@ test("cost totals: the loader asks for the totals of the labels, areas and devic
   assert.ok(asked.includes("sensor.c1") && asked.includes("sensor.c2"));
   assert.equal(p._evCosts.get("sensor.c1|year|0").v, 0.4); // new sensors without statistics: the live value
 });
+
+test("power tab: while a car charges a line under the power says what the house uses and what the wallbox takes, otherwise there is none", () => {
+  const int = { ev_assistant: { vehicles: [{ name: "EV", live: "sensor.evlive" }] } };
+  const p = livePanel({}, { h: st(1850), pv: st(900) }, int);
+  p._hass.states["sensor.evlive"] = { state: "on", attributes: { evcc_live: { charging: true, charge_power: 1.35 } } };
+  const html = p._renderHouse();
+  // the line sits right under the power, inside the same block
+  assert.match(html, /<div class="pwr"><span class="rn">1,850<small>W<\/small><\/span><div class="resbreak"><span>House <b>500 W<\/b><\/span><span class="wb">Wallbox <b>1,350 W<\/b><\/span><\/div><\/div>/);
+  p._hass.language = "de";
+  assert.match(p._renderHouse(), /Haus <b>500 W<\/b>[\s\S]*Wallbox <b>1\.350 W<\/b>|Haus <b>500 W<\/b>[\s\S]*Wallbox <b>1,350 W<\/b>/);
+  // the wallbox is part of the house power: never a negative house part
+  const small = livePanel({}, { h: st(1000) }, int);
+  small._hass.states["sensor.evlive"] = { state: "on", attributes: { evcc_live: { charging: true, charge_power: 7.4 } } };
+  assert.match(small._renderHouse(), /House <b>0 W<\/b>/);
+  // no charging car: no extra line
+  const none = livePanel({}, { h: st(1850) }, int);
+  none._hass.states["sensor.evlive"] = { state: "off", attributes: { evcc_live: { charging: false, charge_power: 0 } } };
+  assert.doesNotMatch(none._renderHouse(), /class="resbreak"/);
+  assert.doesNotMatch(livePanel({}, { h: st(1850) })._renderHouse(), /class="resbreak"/); // without EV Assistant
+});
