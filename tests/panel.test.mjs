@@ -5027,7 +5027,7 @@ test("power tab: the picture shows the power of now in watts, below the notices"
   assert.doesNotMatch(live, /kW/);
   // the car is only in the picture (the flow into the garage), not as a box or a sentence in the card
   assert.doesNotMatch(html, /class="resdrive"|class="resdk"|electric car is charging/);
-  assert.match(html, /<span class="resper">per hour<\/span>/); // what the sun saves per hour
+  assert.match(html, /Savings per hour/); // what the sun saves per hour
   assert.match(html, /class="unit" data-soc="50"/); // the storage with its live level
 });
 
@@ -5405,13 +5405,19 @@ function savingsPanel(price, feed, eta, totals) {
   return p;
 }
 
-test("power tab: the savings box shows the own power used today (direct plus from the storage) in kWh and the saving in money, the hourly value only until today is loaded", () => {
-  assert.match(savingsPanel(0.4, 0.1, null)._renderHouse(), /<span class="resper">per hour<\/span>/); // today is not loaded yet
+test("power tab: the savings box always shows both, per hour right now and today (money and kWh)", () => {
+  // today is not loaded yet: the hourly value is there, today is a dash
+  const early = savingsPanel(0.4, 0.1, null)._renderHouse();
+  assert.match(early, /Savings per hour<\/div>\s*<div class="resbig">[^<]*€/);
+  assert.match(early, /Savings today<\/div><div class="resbig">–<\/div>/);
   // consumption 20, import 5, discharge 5: 10 kWh direct and 5 kWh from the storage, 15 kWh at 0.40 - 0.10 = 0.30: 4.50
   const html = savingsPanel(0.4, 0.1, null, { solar: 20, exp: 4, chg: 6, dis: 5, imp: 5, cons: 20 })._renderHouse();
-  assert.match(html, /Savings today/);
-  assert.match(html, /<div class="resbig">4[.,]50 €? ?[^<]*<span class="resper">15\.0 kWh<\/span>/);
-  assert.doesNotMatch(html, /per hour/);
+  assert.match(html, /Savings per hour/);
+  assert.match(html, /Savings today<\/div><div class="resbig">4[.,]50 €? ?[^<]*<span class="resper">15\.0 kWh<\/span>/);
+  // the hourly line stays above the one of today
+  assert.ok(html.indexOf("Savings per hour") < html.indexOf("Savings today"));
+  // no price: no block at all
+  assert.doesNotMatch(livePanel({}, { h: st(1000) })._renderHouse(), /class="ressave"/);
 });
 
 test("savings: a kWh used directly costs the feed-in tariff, a kWh from the storage that divided by the round trip (PV Assistant)", () => {
@@ -5439,7 +5445,7 @@ test("savings: never negative, a price below the lost feed-in revenue saves noth
   assert.equal(p._savedBy(totals, -0.05, 0.08).money, 0);
   const html = p._renderHouse();
   assert.match(html, /<div class="resbig">0[.,]00 €? ?[^<]*<span class="resper">15\.0 kWh<\/span>/);
-  assert.doesNotMatch(html.slice(html.indexOf("Savings today")), /-0[.,]\d\d/);
+  assert.doesNotMatch(html.slice(html.indexOf("Savings per hour")), /-0[.,]\d\d/);
   // the storage part costs more than the price (0.10 / 0.8 = 0.125 > 0.105), the sum is below 0: nothing is saved
   assert.equal(savingsPanel(0.105, 0.1, 80, totals)._savedBy(totals, 0.105, 0.1).money, 0);
 });

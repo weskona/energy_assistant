@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Two savings lines that are always both there:** the block of the card *Right now* no longer switches between *Savings per hour* and *Savings today* (it showed the hourly value until the statistics of today were loaded, or when there was no saving yet). Both are always shown, per hour above, today (money and kWh) below; today shows a dash until its statistics are loaded.
+
 ### Fixed
 
 - **Savings on the height of the dials:** the savings block of the card *Right now* starts at the top, on the same height as the dials, instead of standing in the middle of the column.
