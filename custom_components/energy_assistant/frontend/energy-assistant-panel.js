@@ -1288,7 +1288,11 @@ function cleanHistory(value, maxYear = Infinity) {
 // Flat illustrations of the results card (inline, so they do not depend on an icon font).
 // Home batteries in front of the house (instead of the door): one for each storage, standing apart on the grass and
 // filled up to its charge level, the percentage below it.
-const RES_BAT_X = 258; // the batteries start right of the window
+const RES_VB_X = 6; // the picture starts here at the left (there is no pole any more)
+const RES_VB_PAD = -24 - RES_VB_X; // keeps the right edge where it was
+const RES_HOUSE_D = 0; // the house keeps its old width (the distribution box stands between the garage and the window)
+const RES_CAR_SHIFT = 62; // the car stands in front of the left wall of the house, half in front of it
+const RES_BAT_X = 258 + RES_HOUSE_D; // the batteries start right of the flow area
 function resBatterySize(n) {
   const w = n === 1 ? 34 : n === 2 ? 30 : n === 3 ? 27 : 24, gap = n === 1 ? 0 : n === 2 ? 20 : n === 3 ? 18 : 14;
   return { w, gap, total: n * w + (n - 1) * gap };
@@ -1296,7 +1300,7 @@ function resBatterySize(n) {
 /** How much wider than 400 the picture is, so the batteries stand left of the card that overlaps its right edge. */
 function resExtra(socs) {
   const n = Math.min(4, socs.length);
-  return n ? Math.max(0, RES_BAT_X + resBatterySize(n).total + 92 - 400) : 0;
+  return n ? Math.max(RES_HOUSE_D, RES_BAT_X + resBatterySize(n).total + 92 - 400) : RES_HOUSE_D;
 }
 function resBatteries(socs) {
   const list = socs.slice(0, 4), n = list.length;
@@ -1331,15 +1335,53 @@ function resBatteries(socs) {
   return out;
 }
 
-// The two wires from the pole to the house run parallel, 7 units apart: import on the upper, feed-in on the lower one.
-const RES_WIRE = { in: ["36 115.5", "50.5 137.5", "64.5 150.5"], out: ["30 121", "44.5 143", "58.5 156"] };
-/** The power pole at the left of the house: the grid (import and feed-in), with the wire to the house. */
-function resPole() {
-  return `<path d="M18 270V104" stroke="#6a5640" stroke-width="5.5" stroke-linecap="round"/><path d="M3 118h35" stroke="#6a5640" stroke-width="4" stroke-linecap="round"/><path d="M7 133h22" stroke="#6a5640" stroke-width="3.2" stroke-linecap="round"/>`
-    + `<rect x="22" y="146" width="9" height="15" rx="2.5" fill="#55607a" stroke="#7a89ad" stroke-width="1"/>`
-    + `<circle cx="4.5" cy="115" r="2.5" fill="#aab6cf"/><circle cx="18" cy="101" r="2.5" fill="#aab6cf"/><circle cx="36" cy="115.5" r="2.4" fill="#aab6cf"/><circle cx="30" cy="121" r="2.4" fill="#aab6cf"/>`
-    + `<path d="M${RES_WIRE.in[0]}Q${RES_WIRE.in[1]} ${RES_WIRE.in[2]}" fill="none" stroke="#37405a" stroke-width="1.4"/><path d="M${RES_WIRE.out[0]}Q${RES_WIRE.out[1]} ${RES_WIRE.out[2]}" fill="none" stroke="#37405a" stroke-width="1.4"/>`
-    + `<path d="M4.5 115Q-6 124 -12 120" fill="none" stroke="#37405a" stroke-width="1.8"/>`;
+/**
+ * The distribution box on the house wall, between the window and the storages: the junction of the house. Everything
+ * flows through it: the grid and the sun come in, the car, the storages and the feed-in go out of it. The wires are
+ * static art (they are there without a flow), the flows are drawn over them.
+ */
+const RES_HUB = { x: 160, y: 206, w: 18, h: 22 }; // the middle of the box, between the garage and the window
+const RES_GRID_X = 18; // where the underground cables of the grid leave the picture (left)
+const RES_HUB_WIRE = {
+  // The grid comes in underground: along the ground from the left, then up the wall into the box (import left, feed-in
+  // right). A wire with corners is { from, corners, to }, a curve [from, control point, to].
+  in: { from: [RES_GRID_X, 271], corners: [[155, 271]], to: [155, 219] },
+  out: { from: [165, 219], corners: [[165, 277]], to: [RES_GRID_X, 277] },
+  pv: [[RES_HUB.x - 4, 134], null, [RES_HUB.x - 4, 194]], // from the panels, into the top of the box (left)
+  car: { from: [151, 212], corners: [[144, 212], [144, 234]], to: [160 - RES_CAR_SHIFT + 4, 234] }, // out of the left of the box, along the floor of the garage, to the car outside
+};
+// The lanes above the window between the box and the storages. One storage never charges and discharges at the same time,
+// so it gets one lane (the arrow runs into the box when it delivers and out of it when it charges) and one port on the top
+// of the box, right of the one of the sun. With several storages one can charge while another delivers: two lanes.
+function resBus(n) {
+  const x = RES_HUB.x;
+  return n > 1 ? { up: { x: x + 1, y: 166 }, down: { x: x + 7, y: 174 } } : { up: { x: x + 4, y: 168 }, down: { x: x + 4, y: 168 } };
+}
+/** The storage columns: for each storage the x of its discharge arrow (right) and its charge arrow (left). */
+function resBusStops(n) {
+  const { w, gap } = resBatterySize(n), off = w >= 27 ? 8 : 7;
+  return Array.from({ length: n }, (_, i) => { const cx = RES_BAT_X + i * (w + gap) + w / 2; return { dis: cx + off, chg: cx - off }; });
+}
+function resHub(socs = []) {
+  const w = "fill=\"none\" stroke=\"#3d486a\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"";
+  const p = (pts) => (pts.corners
+    ? `M${[pts.from, ...pts.corners, pts.to].map((q) => q.join(" ")).join("L")}`
+    : pts[1] ? `M${pts[0].join(" ")}Q${pts[1].join(" ")} ${pts[2].join(" ")}` : `M${pts[0].join(" ")}L${pts[2].join(" ")}`);
+  const n = Math.min(4, socs.length);
+  const { x, y } = RES_HUB;
+  let bus = "";
+  if (n) {
+    const stops = resBusStops(n), last = stops[n - 1];
+    const B = resBus(n), far = Math.max(last.dis, last.chg);
+    bus += `<path d="M${B.up.x} ${y - 11}V${B.up.y}H${far}" ${w}/>`;
+    if (n > 1) bus += `<path d="M${B.down.x} ${y - 11}V${B.down.y}H${far}" ${w}/>`;
+    for (const st of stops) bus += `<path d="M${st.dis} ${B.up.y}V192M${st.chg} ${B.down.y}V192" ${w}/>`;
+  }
+  return `<g class="hub">`
+    + `<path d="${p(RES_HUB_WIRE.in)}" ${w} stroke-dasharray="2 3"/><path d="${p(RES_HUB_WIRE.out)}" ${w} stroke-dasharray="2 3"/><path d="${p(RES_HUB_WIRE.pv)}" ${w}/><path d="${p(RES_HUB_WIRE.car)}" ${w}/>`
+    + bus
+    + `<rect x="${x - 9}" y="${y - 11}" width="${RES_HUB.w}" height="${RES_HUB.h}" rx="3" fill="#3a4560" stroke="#7a89ad" stroke-width="1.1"/>`
+    + `<path d="M${x - 5} ${y - 6}h10M${x - 5} ${y - 1}h10M${x - 5} ${y + 4}h10" stroke="#aab6cf" stroke-width="1.2" stroke-linecap="round"/></g>`;
 }
 
 const RES_FLOW = { pv: "#ff9800", in: "#60a5fa", out: "#a78bfa", charge: "#f06292", discharge: "#4db6ac", ev: "#34d399" };
@@ -1359,43 +1401,50 @@ function resFlows(flows, socs) {
   // are the ends, `via` the control point of a curve (or null for a straight line).
   const path = (from, via, to, key, f) => {
     const w = width(f), color = f.color || RES_FLOW[key]; // the car's arrow has the color of its biggest source
-    const dx = to[0] - (via ? via[0] : from[0]), dy = to[1] - (via ? via[1] : from[1]);
+    // `via` is a control point (a curve), or { corners } (a line with corners), or null (a straight line)
+    const corners = via?.corners, ctrl = corners ? null : via;
+    const prev = corners ? corners[corners.length - 1] : ctrl || from;
+    const dx = to[0] - prev[0], dy = to[1] - prev[1];
     const len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
-    const L = 4.5 + w * 1.4, H = 2.4 + w * 0.9; // head length and half width
+    const L = 3.2 + w * 0.9, H = 1.7 + w * 0.6; // head length and half width
     const bx = to[0] - ux * L, by = to[1] - uy * L; // base of the head, where the line ends
-    const d = via ? `M${from[0]} ${from[1]}Q${via[0]} ${via[1]} ${bx.toFixed(1)} ${by.toFixed(1)}` : `M${from[0]} ${from[1]}L${bx.toFixed(1)} ${by.toFixed(1)}`;
+    const end = `${bx.toFixed(1)} ${by.toFixed(1)}`;
+    const d = corners ? `M${[from, ...corners].map((q) => q.join(" ")).join("L")}L${end}` : ctrl ? `M${from[0]} ${from[1]}Q${ctrl[0]} ${ctrl[1]} ${end}` : `M${from[0]} ${from[1]}L${end}`;
     const head = `${to[0]},${to[1]} ${(bx - uy * H).toFixed(1)},${(by + ux * H).toFixed(1)} ${(bx + uy * H).toFixed(1)},${(by - ux * H).toFixed(1)}`;
     return `<path class="flow" d="${d}" fill="none" stroke="${color}" stroke-width="${w}" stroke-dasharray="4 3.2" stroke-linecap="butt" data-share="${Math.round((f.v / max) * 100)}"/><polygon class="flowhead" points="${head}" fill="${color}" stroke="${color}" stroke-width=".6" stroke-linejoin="round"/>`;
   };
   let out = "";
-  if (flows.pv) out += path([125, 130], null, [125, 172], "pv", flows.pv) + label(RES_FLOW.pv, flows.pv.txt, 134, 156, "start");
-  // two wires from the pole to the house: import runs towards the house, feed-in towards the pole
-  if (flows.in) out += path(RES_WIRE.in[0].split(" ").map(Number), RES_WIRE.in[1].split(" ").map(Number), RES_WIRE.in[2].split(" ").map(Number), "in", flows.in) + label(RES_FLOW.in, flows.in.txt, 50, 110, "start", 8.5);
-  if (flows.out) out += path(RES_WIRE.out[2].split(" ").map(Number), RES_WIRE.out[1].split(" ").map(Number), RES_WIRE.out[0].split(" ").map(Number), "out", flows.out) + label(RES_FLOW.out, flows.out.txt, 46, 176, "middle", 8.5);
-  // the electric car in the garage: what the wallbox charged, from the house to the car
+  const W = RES_HUB_WIRE;
+  if (flows.pv) out += path(W.pv[0], W.pv[1], W.pv[2], "pv", flows.pv) + label(RES_FLOW.pv, flows.pv.txt, RES_HUB.x - 10, 150, "end");
+  // the grid comes in underground: import runs along the ground and up into the box, feed-in the other way
+  if (flows.in) out += path(W.in.from, { corners: W.in.corners }, W.in.to, "in", flows.in) + label(RES_FLOW.in, flows.in.txt, 24, 268, "start");
+  if (flows.out) out += path(W.out.from, { corners: W.out.corners }, W.out.to, "out", flows.out) + label(RES_FLOW.out, flows.out.txt, 24, 287, "start");
+  // the electric car in the garage: what the wallbox charged, from the box to the car
   if (flows.ev) {
-    out += path([198, 232], null, [164, 232], "ev", flows.ev);
+    out += path(W.car.from, { corners: W.car.corners }, W.car.to, "ev", flows.ev);
     // With a split of the power by source one line for each source (the surplus of the sun first), else the total
     const parts = flows.ev.parts;
-    if (parts?.length) parts.forEach((p, i) => { out += label(p.color, p.txt, 125, 201 - (parts.length - 1 - i) * 9.5, "middle", 8); });
-    else out += label(RES_FLOW.ev, flows.ev.txt, 125, 201, "middle", 8.5);
+    if (parts?.length) parts.forEach((p, i) => { out += label(p.color, p.txt, 125 - RES_CAR_SHIFT, 201 - (parts.length - 1 - i) * 9.5, "middle", 8); });
+    else out += label(RES_FLOW.ev, flows.ev.txt, 125 - RES_CAR_SHIFT, 201, "middle", 8.5);
   }
   if (socs.length && (flows.charge || flows.discharge || flows.units)) {
     const n = Math.min(4, socs.length), { w, gap } = resBatterySize(n), fs = n <= 3 ? 8.5 : 7.5, off = w >= 27 ? 8 : 7;
     for (let i = 0; i < n; i++) {
       const cx = RES_BAT_X + i * (w + gap) + w / 2, u = flows.units?.[i];
       const c = flows.units ? u?.charge : flows.charge, d = flows.units ? u?.discharge : flows.discharge;
-      if (c) out += path([cx - off, 164], null, [cx - off, 192], "charge", c);
-      if (d) out += path([cx + off, 192], null, [cx + off, 164], "discharge", d);
+      // along the lane above the window: the box charges the storage, the storage delivers into the box
+      const B = resBus(n);
+      if (c) out += path([B.down.x, 195], { corners: [[B.down.x, B.down.y], [cx - off, B.down.y]] }, [cx - off, 192], "charge", c);
+      if (d) out += path([cx + off, 192], { corners: [[cx + off, B.up.y], [B.up.x, B.up.y]] }, [B.up.x, 195], "discharge", d);
       if (flows.units) { // every storage with its own values
-        if (c) out += label(RES_FLOW.charge, c.txt, cx, 146, "middle", fs);
-        if (d) out += label(RES_FLOW.discharge, d.txt, cx, c ? 157 : 146, "middle", fs);
+        if (c) out += label(RES_FLOW.charge, c.txt, cx, 138, "middle", fs);
+        if (d) out += label(RES_FLOW.discharge, d.txt, cx, c ? 149 : 138, "middle", fs);
       }
     }
     if (!flows.units) { // the totals of all storages above the group
       const mid = RES_BAT_X + (n * w + (n - 1) * gap) / 2;
-      if (flows.charge) out += label(RES_FLOW.charge, flows.charge.txt, mid, 146, "middle", fs);
-      if (flows.discharge) out += label(RES_FLOW.discharge, flows.discharge.txt, mid, flows.charge ? 157 : 146, "middle", fs);
+      if (flows.charge) out += label(RES_FLOW.charge, flows.charge.txt, mid, 138, "middle", fs);
+      if (flows.discharge) out += label(RES_FLOW.discharge, flows.discharge.txt, mid, flows.charge ? 149 : 138, "middle", fs);
     }
   }
   return out;
@@ -1406,7 +1455,7 @@ const RES_ART = {
   car: `<svg viewBox="0 0 56 32" width="46" height="27" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 22v-5l5-1.5 5-8h20l7 8 8 1.5v5"/><path d="M5 22h46"/><path d="M17 15.5l3-5.5h13l5 5.5z"/><circle cx="16" cy="23" r="3.8" fill="#14171e"/><circle cx="40" cy="23" r="3.8" fill="#14171e"/></svg>`,
   house: `<svg viewBox="0 0 32 32" width="30" height="30" fill="none" stroke="#dfe6f2" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 15 16 5l12 10"/><path d="M7 13v13h18V13"/><path d="M17 12l-4 6h5l-3 6" stroke="#f7b733"/></svg>`,
   pig: `<svg viewBox="0 0 80 62" width="84" height="65" aria-hidden="true"><path d="M10 10l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#f7b733"/><circle cx="38" cy="9" r="7" fill="#f7b733" stroke="#ffd36b" stroke-width="2"/><path d="M38 5v8" stroke="#b9801a" stroke-width="2" stroke-linecap="round"/><g transform="translate(4 0)"><ellipse cx="34" cy="36" rx="25" ry="17" fill="#1f6f4a" stroke="#34d399" stroke-width="2.5"/><path d="M20 22 24 13 31 20" fill="#1f6f4a" stroke="#34d399" stroke-width="2.5" stroke-linejoin="round"/><ellipse cx="57" cy="35" rx="7" ry="6" fill="#2a8a5e" stroke="#34d399" stroke-width="2.5"/><circle cx="54" cy="27" r="1.8" fill="#d7fbea"/><rect x="19" y="48" width="7" height="9" rx="3" fill="#1b5e3f" stroke="#34d399" stroke-width="2"/><rect x="40" y="48" width="7" height="9" rx="3" fill="#1b5e3f" stroke="#34d399" stroke-width="2"/><path d="M9 33c-5-1-6-6-3-8" fill="none" stroke="#34d399" stroke-width="2.5" stroke-linecap="round"/></g></svg>`,
-  hero: (socs = [], flows = null, night = false) => `<svg viewBox="-24 0 ${424 + resExtra(socs)} 290" data-top="${night ? 27 : 12.4}" width="100%" aria-hidden="true"><defs><radialGradient id="resSunGlow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffd36b" stop-opacity=".75"/><stop offset=".45" stop-color="#f7b733" stop-opacity=".22"/><stop offset="1" stop-color="#f7b733" stop-opacity="0"/></radialGradient><linearGradient id="resBeam" gradientUnits="userSpaceOnUse" x1="78" y1="44" x2="200" y2="104"><stop offset="0" stop-color="#ffd36b" stop-opacity=".55"/><stop offset="1" stop-color="#ffd36b" stop-opacity=".05"/></linearGradient><linearGradient id="resCar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7d95c8"/><stop offset="1" stop-color="#455781"/></linearGradient><linearGradient id="resSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34d399" stop-opacity=".0"/><stop offset="1" stop-color="#34d399" stop-opacity=".16"/></linearGradient></defs><ellipse cx="${188 + resExtra(socs) / 2}" cy="266" rx="${210 + resExtra(socs) / 2}" ry="22.5" fill="#1d4a30"/><ellipse cx="${200 + resExtra(socs) / 2}" cy="261" rx="${150 + resExtra(socs) / 2}" ry="12" fill="#2b6a42"/>${resPole()}<rect x="82" y="150" width="228" height="108" fill="#2b3142"/><rect x="82" y="150" width="228" height="8" fill="#232938"/><polygon points="52,156 150,64 318,64 318,156" fill="#131a2a"/><polygon points="52,156 150,64 160,64 66,156" fill="#222c44"/><g class="glowp" transform="translate(150 72) skewX(-38)"><rect x="0" y="0" width="112" height="62" fill="#2866b0"/><path d="M28 0v62M56 0v62M84 0v62M0 20.5h112M0 41h112" stroke="#8fbdf0" stroke-width="2"/></g>${night ? RES_MOON : `<g class="beams"><polygon points="82,50 128,86 160,70" fill="url(#resBeam)"/><polygon points="84,54 150,112 192,86" fill="url(#resBeam)"/><polygon points="86,58 176,124 226,100" fill="url(#resBeam)"/></g><g class="glows"><circle cx="72" cy="44" r="42" fill="url(#resSunGlow)"/><g stroke="#ffd36b" stroke-width="3.2" stroke-linecap="round"><path d="M72 14v8M72 66v8M42 44h8M94 44h8M51 23l5.6 5.6M87.4 59.4 93 65M93 23l-5.6 5.6M56.6 59.4 51 65"/></g><circle cx="72" cy="44" r="15" fill="#ffd36b" stroke="#f7b733" stroke-width="3"/></g>`}<rect x="82" y="182" width="86" height="76" fill="#1c2233"/><rect x="82" y="182" width="86" height="7" fill="#2d3548"/><ellipse cx="125" cy="255" rx="38" ry="4" fill="#080b12" opacity=".7"/><rect x="92.5" y="238" width="13" height="19" rx="5" fill="#2a3144" stroke="#4a5570" stroke-width="1.2"/><rect x="144.5" y="238" width="13" height="19" rx="5" fill="#2a3144" stroke="#4a5570" stroke-width="1.2"/><path d="M96 243v11M99 243v11M102 243v11M148 243v11M151 243v11M154 243v11" stroke="#3d4760" stroke-width="1"/><path d="M98 224C99 214 103 209 106 207H144C147 209 151 214 152 224Z" fill="#5a73a6"/><path d="M103 222C104 215 107 211.5 109.5 210H140.5C143 211.5 146 215 147 222Z" fill="#1d2539"/><path d="M109 220 113 211.5h6l-4.5 8.5z" fill="#fff" opacity=".1"/><rect x="92" y="220" width="66" height="26" rx="8" fill="url(#resCar)"/><rect x="93" y="221" width="64" height="4.5" rx="2.2" fill="#a4b7e0" opacity=".3"/><rect class="glowr" x="96" y="227" width="58" height="3.6" rx="1.8" fill="#ff5a5a"/><rect x="115" y="234" width="20" height="7" rx="1.5" fill="#e8edf5"/><path d="M118 237.5h14" stroke="#9aa6bb" stroke-width="1.4"/><rect x="96" y="243" width="58" height="6" rx="3" fill="#2a3248"/><rect class="glowa" x="198" y="178" width="46" height="44" fill="#ffd87a" stroke="#1b2130" stroke-width="4"/><path d="M221 178v44M198 200h46" stroke="#1b2130" stroke-width="3"/>${socs.length ? resBatteries(socs) : `<rect x="258" y="184" width="30" height="74" fill="#46506a"/><rect x="262" y="190" width="22" height="26" fill="#ffd87a" opacity=".85"/>`}<circle cx="46" cy="252" r="20" fill="#2f7a45"/><circle cx="68" cy="258" r="14" fill="#3d9657"/>${socs.length ? "" : `<circle cx="336" cy="256" r="16" fill="#2f7a45"/><circle cx="352" cy="260" r="11" fill="#3d9657"/>`}${resFlows(flows, socs)}</svg>`,
+  hero: (socs = [], flows = null, night = false) => `<svg viewBox="${RES_VB_X} 0 ${424 + resExtra(socs) + RES_VB_PAD} 290" data-top="${night ? 27 : 12.4}" width="100%" aria-hidden="true"><defs><radialGradient id="resSunGlow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffd36b" stop-opacity=".75"/><stop offset=".45" stop-color="#f7b733" stop-opacity=".22"/><stop offset="1" stop-color="#f7b733" stop-opacity="0"/></radialGradient><linearGradient id="resBeam" gradientUnits="userSpaceOnUse" x1="78" y1="44" x2="200" y2="104"><stop offset="0" stop-color="#ffd36b" stop-opacity=".55"/><stop offset="1" stop-color="#ffd36b" stop-opacity=".05"/></linearGradient><linearGradient id="resCar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7d95c8"/><stop offset="1" stop-color="#455781"/></linearGradient><linearGradient id="resSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34d399" stop-opacity=".0"/><stop offset="1" stop-color="#34d399" stop-opacity=".16"/></linearGradient></defs><ellipse cx="${188 + resExtra(socs) / 2}" cy="266" rx="${210 + resExtra(socs) / 2}" ry="22.5" fill="#1d4a30"/><ellipse cx="${200 + resExtra(socs) / 2}" cy="261" rx="${150 + resExtra(socs) / 2}" ry="12" fill="#2b6a42"/><rect x="82" y="150" width="${228 + RES_HOUSE_D}" height="108" fill="#2b3142"/><rect x="82" y="150" width="${228 + RES_HOUSE_D}" height="8" fill="#232938"/><polygon points="52,156 150,64 ${318 + RES_HOUSE_D},64 ${318 + RES_HOUSE_D},156" fill="#131a2a"/><polygon points="52,156 150,64 160,64 66,156" fill="#222c44"/><g class="glowp" transform="translate(150 72) skewX(-38)"><rect x="0" y="0" width="112" height="62" fill="#2866b0"/><path d="M28 0v62M56 0v62M84 0v62M0 20.5h112M0 41h112" stroke="#8fbdf0" stroke-width="2"/></g>${night ? RES_MOON : `<g class="beams"><polygon points="82,50 128,86 160,70" fill="url(#resBeam)"/><polygon points="84,54 150,112 192,86" fill="url(#resBeam)"/><polygon points="86,58 176,124 226,100" fill="url(#resBeam)"/></g><g class="glows"><circle cx="72" cy="44" r="42" fill="url(#resSunGlow)"/><g stroke="#ffd36b" stroke-width="3.2" stroke-linecap="round"><path d="M72 14v8M72 66v8M42 44h8M94 44h8M51 23l5.6 5.6M87.4 59.4 93 65M93 23l-5.6 5.6M56.6 59.4 51 65"/></g><circle cx="72" cy="44" r="15" fill="#ffd36b" stroke="#f7b733" stroke-width="3"/></g>`}<g class="car" transform="translate(${-RES_CAR_SHIFT} 0)"><ellipse cx="125" cy="255" rx="38" ry="4" fill="#080b12" opacity=".7"/><rect x="92.5" y="238" width="13" height="19" rx="5" fill="#2a3144" stroke="#4a5570" stroke-width="1.2"/><rect x="144.5" y="238" width="13" height="19" rx="5" fill="#2a3144" stroke="#4a5570" stroke-width="1.2"/><path d="M96 243v11M99 243v11M102 243v11M148 243v11M151 243v11M154 243v11" stroke="#3d4760" stroke-width="1"/><path d="M98 224C99 214 103 209 106 207H144C147 209 151 214 152 224Z" fill="#5a73a6"/><path d="M103 222C104 215 107 211.5 109.5 210H140.5C143 211.5 146 215 147 222Z" fill="#1d2539"/><path d="M109 220 113 211.5h6l-4.5 8.5z" fill="#fff" opacity=".1"/><rect x="92" y="220" width="66" height="26" rx="8" fill="url(#resCar)"/><rect x="93" y="221" width="64" height="4.5" rx="2.2" fill="#a4b7e0" opacity=".3"/><rect class="glowr" x="96" y="227" width="58" height="3.6" rx="1.8" fill="#ff5a5a"/><rect x="115" y="234" width="20" height="7" rx="1.5" fill="#e8edf5"/><path d="M118 237.5h14" stroke="#9aa6bb" stroke-width="1.4"/><rect x="96" y="243" width="58" height="6" rx="3" fill="#2a3248"/></g><rect class="glowa" x="198" y="188" width="46" height="42" fill="#ffd87a" stroke="#1b2130" stroke-width="4"/><path d="M221 188v42M198 209h46" stroke="#1b2130" stroke-width="3"/>${socs.length ? resBatteries(socs) : `<rect x="${258 + RES_HOUSE_D}" y="184" width="30" height="74" fill="#46506a"/><rect x="${262 + RES_HOUSE_D}" y="190" width="22" height="26" fill="#ffd87a" opacity=".85"/>`}${socs.length ? "" : ``}<g class="bushes"><circle cx="190" cy="255" r="15" fill="#2f7a45"/><circle cx="210" cy="260" r="11" fill="#3d9657"/></g>${resHub(socs)}${resFlows(flows, socs)}</svg>`,
 };
 
 const SETTINGS_SECTIONS = [

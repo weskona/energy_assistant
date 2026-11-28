@@ -4868,10 +4868,10 @@ test("results: with several storages the picture grows, so the card moves to the
   const one = batteryPanel({ battery_soc: ["sensor.s1"] }, { "sensor.s1": 50 })._renderResults();
   const three = batteryPanel({ battery_soc: ["sensor.s1"], battery_soc_more: ["sensor.s2", "sensor.s3"] }, { "sensor.s1": 50, "sensor.s2": 50, "sensor.s3": 50 })._renderResults();
   const none = resultsPanel()._renderResults();
-  assert.ok(Math.abs(widthOf(none) - 1.06) < 0.001); // a little room at the left for the power pole
+  assert.ok(Math.abs(widthOf(none) - 1.06) < 0.001); // the basic width of the picture
   assert.equal(widthOf(one), widthOf(none)); // one battery fits as it is
   assert.ok(widthOf(three) > widthOf(none) + 0.1); // three need room
-  assert.match(three, /viewBox="-24 0 4[5-9]\d 290"/);
+  assert.match(three, /viewBox="6 0 4[5-9]\d 290"/); // starts at 6 (no power pole at the left), the right edge stays
 });
 
 // ---- energy flow in the picture of the results card (kWh of the shown period)
@@ -4882,9 +4882,12 @@ function flowPanel(totals, cfg) {
   return p;
 }
 
-test("results: the power pole is always there, the flows show the kWh of the period", () => {
+test("results: the distribution box and the underground cables are always there, the flows show the kWh of the period", () => {
   const none = flowPanel({ solar: 30, imp: null, exp: null, chg: null, dis: null });
-  assert.match(none._renderResults(), /M18 270V104/); // the pole (grid)
+  const art = none._renderResults();
+  assert.match(art, /class="hub"/); // the distribution box on the wall, the junction of the house
+  assert.match(art, /M18 271L155 271L155 219/); // the underground cable of the grid: along the ground, up into the box
+  assert.doesNotMatch(art, /M18 270V104/); // no power pole any more
   const html = flowPanel({ solar: 7910, imp: 256.2, exp: 33.1, chg: 81.9, dis: 76.9 }, { battery_soc: ["sensor.soc"] })._renderResults();
   assert.doesNotMatch(html, /class="flow"[^>]*stroke="#f06292"/); // (no state for the storage here: nothing drawn)
   const p = flowPanel({ solar: 7910, imp: 256.2, exp: 33.1, chg: 81.9, dis: 76.9 }, { battery_soc: ["sensor.soc"] });
@@ -5605,7 +5608,7 @@ test("power tab: the power to the car is split into sun and grid (the storage do
     return p._renderHouse();
   };
   const lines = (html) => [...html.matchAll(/>((?:PV|Storage|Grid) [\d.,]+ W)</g)].map((m) => m[1]);
-  const arrow = (html) => (html.match(/<path class="flow" d="M198 232[^>]*stroke="(#[0-9a-f]+)"/) || [])[1];
+  const arrow = (html) => (html.match(/<path class="flow" d="M151 212[^>]*stroke="(#[0-9a-f]+)"/) || [])[1]; // out of the box to the car
   // house 2200 W (car 1375 W included), sun 900 W: the rest of the house uses 825 W, so 75 W of the sun are left for the car
   const little = make({ h: st(2200), pv: st(900), gi: st(1300), bd: st(900) });
   assert.deepEqual(lines(little), ["PV 75 W", "Grid 1,300 W"]); // not a watt from the storage, even if it delivers
@@ -5623,4 +5626,25 @@ test("power tab: the power to the car is split into sun and grid (the storage do
   assert.deepEqual(lines(html), []);
   assert.match(html, />1,375 W</);
   assert.equal(arrow(html), "#34d399");
+});
+
+test("picture: the grid comes in underground, the box is the junction: sun and storage have their ports on its top", () => {
+  const p = flowPanel({ solar: 7910, imp: 256.2, exp: 33.1, chg: 0, dis: 76.9 }, { battery_soc: ["sensor.soc"] });
+  p._hass.states["sensor.soc"] = { state: "50", attributes: { unit_of_measurement: "%" } };
+  const html = p._renderResults();
+  // import and feed-in are two cables along the ground that end and begin at the box
+  assert.match(html, /<path class="flow" d="M18 271L155 271L155[^"]*"[^>]*stroke="#60a5fa"/);
+  assert.match(html, /<path class="flow" d="M165 219L165 277L[\d.]+ 277(?:\.0)?"[^>]*stroke="#a78bfa"/);
+  // one storage: one lane (the same port for charging and discharging)
+  assert.match(html, /<path class="flow" d="M283 192L283 168L164 168L164[^"]*"[^>]*stroke="#4db6ac"/); // the storage delivers along the lane into the box
+  assert.doesNotMatch(html.slice(html.indexOf('class="hub"'), html.indexOf("</g>", html.indexOf('class="hub"'))), /V174H/); // no second lane
+  // several storages: two lanes, one can charge while another delivers
+  const two = batteryPanel({ battery_soc: ["sensor.s1"], battery_soc_more: ["sensor.s2"] }, { "sensor.s1": 50, "sensor.s2": 40 })._renderResults();
+  const hub = two.slice(two.indexOf('class="hub"'), two.indexOf("</g>", two.indexOf('class="hub"')));
+  assert.match(hub, /V166H/);
+  assert.match(hub, /V174H/);
+  // the car stands in front of the house (no garage), the bushes in front of the wall
+  assert.match(html, /<g class="car" transform="translate\(-62 0\)">/);
+  assert.match(html, /<g class="bushes">/);
+  assert.doesNotMatch(html, /<rect x="82" y="182" width="86" height="76"/); // the garage is gone
 });
