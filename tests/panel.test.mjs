@@ -5597,7 +5597,7 @@ test("power tab: while a car charges a line under the power says what the house 
   assert.doesNotMatch(livePanel({}, { h: st(1850) })._renderHouse(), /class="resbreak"/); // without EV Assistant
 });
 
-test("power tab: the power to the car is split by source: the surplus of the sun first, the rest from the storage and the grid", () => {
+test("power tab: the power to the car is split into sun and grid (the storage does not feed it), the arrow has the color of the biggest source", () => {
   const int = { ev_assistant: { vehicles: [{ name: "EV", live: "sensor.evlive" }] } };
   const make = (states, kw = 1.375) => {
     const p = livePanel({}, states, int);
@@ -5605,16 +5605,22 @@ test("power tab: the power to the car is split by source: the surplus of the sun
     return p._renderHouse();
   };
   const lines = (html) => [...html.matchAll(/>((?:PV|Storage|Grid) [\d.,]+ W)</g)].map((m) => m[1]);
+  const arrow = (html) => (html.match(/<path class="flow" d="M198 232[^>]*stroke="(#[0-9a-f]+)"/) || [])[1];
   // house 2200 W (car 1375 W included), sun 900 W: the rest of the house uses 825 W, so 75 W of the sun are left for the car
-  assert.deepEqual(lines(make({ h: st(2200), pv: st(900), gi: st(1300), bd: st(0) })), ["PV 75 W", "Grid 1,300 W"]);
-  // plenty of sun: the car takes all of it from the sun
-  assert.deepEqual(lines(make({ h: st(2200), pv: st(5000), gi: st(0), bd: st(0) })), ["PV 1,375 W"]);
-  // no sun: storage and grid in the proportion they deliver (900 : 300 of 1200)
-  assert.deepEqual(lines(make({ h: st(2200), pv: st(0), gi: st(300), bd: st(900) })), ["Storage 1,031 W", "Grid 344 W"]);
-  // without a production sensor there is no split: the total of the car
+  const little = make({ h: st(2200), pv: st(900), gi: st(1300), bd: st(900) });
+  assert.deepEqual(lines(little), ["PV 75 W", "Grid 1,300 W"]); // not a watt from the storage, even if it delivers
+  assert.equal(arrow(little), "#60a5fa"); // the grid is the biggest source: blue
+  // plenty of sun: the car takes all of it from the sun, the arrow is orange
+  const sunny = make({ h: st(2200), pv: st(5000), gi: st(0), bd: st(0) });
+  assert.deepEqual(lines(sunny), ["PV 1,375 W"]);
+  assert.equal(arrow(sunny), "#ff9800");
+  // no sun: everything from the grid
+  assert.deepEqual(lines(make({ h: st(2200), pv: st(0), gi: st(2200), bd: st(0) })), ["Grid 1,375 W"]);
+  // without a production sensor there is no split: the total of the car, in the green of the car
   const none = livePanel({ solar_power: [] }, { h: st(2200) }, int);
   none._hass.states["sensor.evlive"] = { state: "on", attributes: { evcc_live: { charging: true, charge_power: 1.375 } } };
   const html = none._renderHouse();
   assert.deepEqual(lines(html), []);
   assert.match(html, />1,375 W</);
+  assert.equal(arrow(html), "#34d399");
 });

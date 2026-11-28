@@ -422,7 +422,6 @@ const STRINGS = {
     liveFeed: "Feed-in",
     liveHouseOnly: "House",
     evSrcPv: "PV",
-    evSrcStorage: "Storage",
     evSrcGrid: "Grid",
     liveWallbox: "Wallbox",
     resPerHour: "per hour",
@@ -836,7 +835,6 @@ const STRINGS = {
     liveFeed: "Einsp.",
     liveHouseOnly: "Haus",
     evSrcPv: "PV",
-    evSrcStorage: "Speicher",
     evSrcGrid: "Netz",
     liveWallbox: "Wallbox",
     resPerHour: "pro Stunde",
@@ -1360,7 +1358,7 @@ function resFlows(flows, socs) {
   // A flow: a band of the width of its share and a triangular head at its end, turned along the line. `from` and `to`
   // are the ends, `via` the control point of a curve (or null for a straight line).
   const path = (from, via, to, key, f) => {
-    const w = width(f), color = RES_FLOW[key];
+    const w = width(f), color = f.color || RES_FLOW[key]; // the car's arrow has the color of its biggest source
     const dx = to[0] - (via ? via[0] : from[0]), dy = to[1] - (via ? via[1] : from[1]);
     const len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
     const L = 4.5 + w * 1.4, H = 2.4 + w * 0.9; // head length and half width
@@ -3417,15 +3415,17 @@ class EnergyAssistantPanel extends HTMLElement {
       if (on(w)) flows[key] = { txt: kw(w), v: w };
     }
     // What the car takes, by source: the surplus of the sun first (production minus what the rest of the house uses), the
-    // rest from the storage and the grid in the proportion they deliver. Without a production sensor no split.
+    // rest from the grid (the storage does not feed the car). The arrow has the color of the biggest source. Without a
+    // production sensor no split.
     if (flows.ev && cur.solar != null && cur.house != null) {
       const pv = Math.min(ev, Math.max(0, cur.solar - Math.max(0, cur.house - ev)));
-      const rest = ev - pv, g = Math.max(0, cur.gridIn ?? 0), d = Math.max(0, cur.discharge ?? 0);
-      const store = g + d > 0 ? rest * (d / (g + d)) : 0;
-      const parts = [["solar", pv, RES_FLOW.pv], ["storage", store, RES_FLOW.discharge], ["grid", rest - store, RES_FLOW.in]]
+      const parts = [["evSrcPv", pv, RES_FLOW.pv], ["evSrcGrid", ev - pv, RES_FLOW.in]]
         .filter(([, w]) => w >= PIC_FLOW_W)
-        .map(([k, w, color]) => ({ key: k, w, color, txt: `${this._t(k === "solar" ? "evSrcPv" : k === "storage" ? "evSrcStorage" : "evSrcGrid")} ${kw(w)}` }));
-      if (parts.length) flows.ev.parts = parts;
+        .map(([k, w, color]) => ({ w, color, txt: `${this._t(k)} ${kw(w)}` }));
+      if (parts.length) {
+        flows.ev.parts = parts;
+        flows.ev.color = parts.reduce((a, b) => (b.w > a.w ? b : a)).color;
+      }
     }
     const levels = this._storageLevels();
     // Where the power comes from: four bars, in the colors of the flows
