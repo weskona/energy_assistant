@@ -421,6 +421,9 @@ const STRINGS = {
     liveHouse: "Consumption now",
     liveFeed: "Feed-in",
     liveHouseOnly: "House",
+    evSrcPv: "PV",
+    evSrcStorage: "Storage",
+    evSrcGrid: "Grid",
     liveWallbox: "Wallbox",
     resPerHour: "per hour",
     resToday: "today",
@@ -832,6 +835,9 @@ const STRINGS = {
     liveHouse: "Verbrauch jetzt",
     liveFeed: "Einsp.",
     liveHouseOnly: "Haus",
+    evSrcPv: "PV",
+    evSrcStorage: "Speicher",
+    evSrcGrid: "Netz",
     liveWallbox: "Wallbox",
     resPerHour: "pro Stunde",
     resToday: "heute",
@@ -1369,7 +1375,13 @@ function resFlows(flows, socs) {
   if (flows.in) out += path(RES_WIRE.in[0].split(" ").map(Number), RES_WIRE.in[1].split(" ").map(Number), RES_WIRE.in[2].split(" ").map(Number), "in", flows.in) + label(RES_FLOW.in, flows.in.txt, 50, 110, "start", 8.5);
   if (flows.out) out += path(RES_WIRE.out[2].split(" ").map(Number), RES_WIRE.out[1].split(" ").map(Number), RES_WIRE.out[0].split(" ").map(Number), "out", flows.out) + label(RES_FLOW.out, flows.out.txt, 46, 176, "middle", 8.5);
   // the electric car in the garage: what the wallbox charged, from the house to the car
-  if (flows.ev) out += path([198, 232], null, [164, 232], "ev", flows.ev) + label(RES_FLOW.ev, flows.ev.txt, 125, 201, "middle", 8.5);
+  if (flows.ev) {
+    out += path([198, 232], null, [164, 232], "ev", flows.ev);
+    // With a split of the power by source one line for each source (the surplus of the sun first), else the total
+    const parts = flows.ev.parts;
+    if (parts?.length) parts.forEach((p, i) => { out += label(p.color, p.txt, 125, 201 - (parts.length - 1 - i) * 9.5, "middle", 8); });
+    else out += label(RES_FLOW.ev, flows.ev.txt, 125, 201, "middle", 8.5);
+  }
   if (socs.length && (flows.charge || flows.discharge || flows.units)) {
     const n = Math.min(4, socs.length), { w, gap } = resBatterySize(n), fs = n <= 3 ? 8.5 : 7.5, off = w >= 27 ? 8 : 7;
     for (let i = 0; i < n; i++) {
@@ -3403,6 +3415,17 @@ class EnergyAssistantPanel extends HTMLElement {
     const flows = {};
     for (const [key, w] of [["pv", cur.solar], ["in", cur.gridIn], ["out", cur.gridOut], ["charge", cur.charge], ["discharge", cur.discharge], ["ev", ev]]) {
       if (on(w)) flows[key] = { txt: kw(w), v: w };
+    }
+    // What the car takes, by source: the surplus of the sun first (production minus what the rest of the house uses), the
+    // rest from the storage and the grid in the proportion they deliver. Without a production sensor no split.
+    if (flows.ev && cur.solar != null && cur.house != null) {
+      const pv = Math.min(ev, Math.max(0, cur.solar - Math.max(0, cur.house - ev)));
+      const rest = ev - pv, g = Math.max(0, cur.gridIn ?? 0), d = Math.max(0, cur.discharge ?? 0);
+      const store = g + d > 0 ? rest * (d / (g + d)) : 0;
+      const parts = [["solar", pv, RES_FLOW.pv], ["storage", store, RES_FLOW.discharge], ["grid", rest - store, RES_FLOW.in]]
+        .filter(([, w]) => w >= PIC_FLOW_W)
+        .map(([k, w, color]) => ({ key: k, w, color, txt: `${this._t(k === "solar" ? "evSrcPv" : k === "storage" ? "evSrcStorage" : "evSrcGrid")} ${kw(w)}` }));
+      if (parts.length) flows.ev.parts = parts;
     }
     const levels = this._storageLevels();
     // Where the power comes from: four bars, in the colors of the flows

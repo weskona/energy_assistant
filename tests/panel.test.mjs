@@ -5023,7 +5023,8 @@ test("power tab: the picture shows the power of now in watts, below the notices"
   assert.match(live, />3,200 W</);
   assert.match(live, />1,800 W</);
   assert.match(live, />900 W</);
-  assert.match(live, />7,400 W</);
+  assert.match(live, />PV 3,200 W</); // the car: the surplus of the sun first, the rest from the grid
+  assert.match(live, />Grid 4,200 W</);
   assert.doesNotMatch(live, /kW/);
   // the car is only in the picture (the flow into the garage), not as a box or a sentence in the card
   assert.doesNotMatch(html, /class="resdrive"|class="resdk"|electric car is charging/);
@@ -5594,4 +5595,26 @@ test("power tab: while a car charges a line under the power says what the house 
   none._hass.states["sensor.evlive"] = { state: "off", attributes: { evcc_live: { charging: false, charge_power: 0 } } };
   assert.doesNotMatch(none._renderHouse(), /class="resbreak"/);
   assert.doesNotMatch(livePanel({}, { h: st(1850) })._renderHouse(), /class="resbreak"/); // without EV Assistant
+});
+
+test("power tab: the power to the car is split by source: the surplus of the sun first, the rest from the storage and the grid", () => {
+  const int = { ev_assistant: { vehicles: [{ name: "EV", live: "sensor.evlive" }] } };
+  const make = (states, kw = 1.375) => {
+    const p = livePanel({}, states, int);
+    p._hass.states["sensor.evlive"] = { state: "on", attributes: { evcc_live: { charging: true, charge_power: kw } } };
+    return p._renderHouse();
+  };
+  const lines = (html) => [...html.matchAll(/>((?:PV|Storage|Grid) [\d.,]+ W)</g)].map((m) => m[1]);
+  // house 2200 W (car 1375 W included), sun 900 W: the rest of the house uses 825 W, so 75 W of the sun are left for the car
+  assert.deepEqual(lines(make({ h: st(2200), pv: st(900), gi: st(1300), bd: st(0) })), ["PV 75 W", "Grid 1,300 W"]);
+  // plenty of sun: the car takes all of it from the sun
+  assert.deepEqual(lines(make({ h: st(2200), pv: st(5000), gi: st(0), bd: st(0) })), ["PV 1,375 W"]);
+  // no sun: storage and grid in the proportion they deliver (900 : 300 of 1200)
+  assert.deepEqual(lines(make({ h: st(2200), pv: st(0), gi: st(300), bd: st(900) })), ["Storage 1,031 W", "Grid 344 W"]);
+  // without a production sensor there is no split: the total of the car
+  const none = livePanel({ solar_power: [] }, { h: st(2200) }, int);
+  none._hass.states["sensor.evlive"] = { state: "on", attributes: { evcc_live: { charging: true, charge_power: 1.375 } } };
+  const html = none._renderHouse();
+  assert.deepEqual(lines(html), []);
+  assert.match(html, />1,375 W</);
 });
