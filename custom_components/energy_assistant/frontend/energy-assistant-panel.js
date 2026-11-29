@@ -202,7 +202,7 @@ const STYLE = `
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:16px}
 .balpair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--eb-gap);align-items:start}
 .balpair .balgrid{grid-template-columns:minmax(0,1fr);gap:12px;margin-top:10px}
-.balpair .ballist{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:column;grid-template-rows:repeat(3,auto);gap:0 28px}
+.balpair .ballist{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px}
 .balpair .balrow{grid-template-columns:10px minmax(0,1fr) auto 54px;gap:8px;padding:7px 0}
 .balpair .bval{font-size:18px}
 .balpair .blab{font-size:13px}
@@ -3631,7 +3631,7 @@ class EnergyAssistantPanel extends HTMLElement {
     };
     const flowColors = { solar: "var(--eb-solar)", cons: "var(--eb-text)", imp: "var(--eb-grid)", exp: "var(--ea-feed)", chg: "var(--ea-bin)", dis: "var(--ea-bout)" };
     const rows = [];
-    // Order: consumption, production, grid import, feed-in, into the battery, out of the battery (two columns of three)
+    // Order from the top left to the bottom right (two columns, row by row): consumption, production / grid import, feed-in / into the battery, out of the battery
     for (const [key, label] of [["cons", "bHouse"], ["solar", "bSolar"], ["imp", "bImport"], ["exp", "bExport"], ["chg", "bCharge"], ["dis", "bDischarge"]]) {
       if (t[key] != null) rows.push(row(this._t(label), kwh(t[key]), "kWh", flowColors[key], chip(t[key], prev?.[key], key !== "cons" && key !== "imp")));
     }
