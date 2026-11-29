@@ -4761,6 +4761,10 @@ test("results: the consumption of the period and its sources as one bar, the sel
   assert.match(html, /Storage <em>1\.0 kWh<\/em>/);
   assert.ok(html.indexOf("Grid <em>") < html.indexOf("Solar direct <em>") && html.indexOf("Solar direct <em>") < html.indexOf("Storage <em>"));
   assert.doesNotMatch(html, /class="rbars"|class="rbar"/); // the column bars are gone
+  // the self-sufficiency of the period (78 %) stands next to the consumption, where it stands in the Power tab
+  const num = html.slice(html.indexOf('class="resnum"'), html.indexOf('class="hbars"'));
+  assert.match(num, /class="resself live"/);
+  assert.match(num, /<div class="reslab2">Self-sufficiency<\/div><div class="resbig">78<small>%<\/small><\/div>/);
   assert.doesNotMatch(html, /class="resbreak"/); // no wallbox line without a charging car
   assert.match(html, /class="donut"/); // the self-consumption ring with the house in the middle
   assert.match(html, /<div class="resbig">77<small>%/);

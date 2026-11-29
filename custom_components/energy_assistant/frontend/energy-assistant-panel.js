@@ -3317,6 +3317,10 @@ class EnergyAssistantPanel extends HTMLElement {
       const pct = Math.round(((cur - before) / before) * 100);
       return `<div class="eb-label vs${this._vsClass(pct, true)}" style="margin-top:2px;text-transform:none;letter-spacing:0">${esc(this._vsText(pct > 0 ? "▲" : pct < 0 ? "▼" : "•", Math.abs(pct), range, off))}</div>`;
     };
+    // The self-sufficiency of the period as a dial next to the consumption, on the same place as in the Power tab: green is what
+    // you covered yourself, blue the share from the grid
+    const aut = t.autarky != null ? Math.round(t.autarky) : null;
+    const autarkyDial = aut != null ? this._liveDial([{ value: aut, color: "var(--eb-green)" }, { value: 100 - aut, color: "var(--eb-blue)" }], RES_ART.house, aut, this._t("autarky")) : "";
     // The consumption of the period and where it came from, as one bar like in the Power tab (kWh): grid, solar used directly,
     // storage (each storage with its own part when its counters match it)
     const kwhTxt = (v) => `${num(v, v < 100 ? 1 : 0)} kWh`;
@@ -3363,7 +3367,7 @@ class EnergyAssistantPanel extends HTMLElement {
       <div class="eb-card eb-card--glow res"><div class="row"><span class="eb-title">${esc(this._t(range === "day" && off === 0 ? "resTitleToday" : `resTitle_${range}`))}</span>${this._balLoading ? `<span class="eb-label">…</span>` : ""}${drive}</div>
       <div class="resgrid">
         <div class="resl">
-          <div class="resnum"><div class="pwr"><span class="rn">${num(consumed, consumed < 100 ? 1 : 0)}<small>kWh</small></span>${split}</div></div>
+          <div class="resnum"><div class="pwr"><span class="rn">${num(consumed, consumed < 100 ? 1 : 0)}<small>kWh</small></span>${split}</div>${autarkyDial}</div>
           <div class="hbars">${bars}</div></div>
         <div class="resr">${selfBlock}${savings}</div>
       </div>${foot ? `<div class="resfoot">${footHtml}</div>` : ""}</div></div>`;
