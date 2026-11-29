@@ -5730,3 +5730,12 @@ test("tabs: the card of the Power tab stands as low as the one of the Consumptio
   const html = livePanel({}, { h: st(1400), pv: st(900) })._renderHouse();
   assert.ok(html.indexOf('class="pickspacer fullrow"') > -1 && html.indexOf('class="pickspacer fullrow"') < html.indexOf('class="reshero'));
 });
+
+test("balance: the card and the chart of the periods stand side by side, each on half of the width", () => {
+  const html = loadedBalance()._renderBalance({ bare: true });
+  assert.match(html, /^<div class="balpair"><div class="eb-card">[\s\S]*<span class="eb-title">Balance<\/span>/);
+  assert.ok(html.indexOf("Energy per period") > html.indexOf('class="balgrid"')); // the chart is the second card of the pair
+  const src = fs.readFileSync(new URL("../custom_components/energy_assistant/frontend/energy-assistant-panel.js", import.meta.url), "utf8");
+  assert.match(src, /\.balpair\{display:grid;grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\)/);
+  assert.match(src, /@media \(max-width:1100px\)\{\.balpair\{grid-template-columns:minmax\(0,1fr\)\}/); // one under the other on a narrow screen
+});

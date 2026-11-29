@@ -200,6 +200,10 @@ const STYLE = `
 .tiles.compact .eb-label{font-size:10.5px}
 .tiles.compact .eb-value{font-size:17px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:16px}
+.balpair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--eb-gap);align-items:stretch}
+.balpair .ballist{grid-template-columns:max-content}
+.balpair .balgrid{gap:20px 36px}
+@media (max-width:1100px){.balpair{grid-template-columns:minmax(0,1fr)}.balpair .ballist{grid-template-columns:repeat(2,max-content)}}
 .balgrid{display:grid;grid-template-columns:max-content max-content;justify-content:start;gap:20px 56px;margin-top:16px;align-items:center}
 .ballist{display:grid;grid-template-columns:repeat(2,max-content);gap:2px 44px}
 .balrow{display:grid;grid-template-columns:12px 108px 118px 76px;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--eb-line)}
@@ -3639,7 +3643,8 @@ class EnergyAssistantPanel extends HTMLElement {
     const first = `<div class="eb-card">${head}${rows.length || dials.length ? `<div class="balgrid"><div class="ballist">${rows.join("")}</div>${dials.length ? `<div class="baldials">${dials.join("")}</div>` : ""}</div>` : `<div class="empty">${this._t("bNoData")}</div>`}${note}</div>`;
     // Without any bar from the statistics the entered years are compared instead of an empty chart.
     const bars = b.rows.some((r) => ["solar", "cons", "imp", "exp"].some((k) => r[k] > 0));
-    return wrap(`${first}${b.manual && !bars ? this._manualYearsChart(b.manual.year) : this._balanceChart(b)}`);
+    // The balance and the chart of the periods stand side by side, each on half of the width (one under the other on a narrow screen)
+    return wrap(`<div class="balpair">${first}${b.manual && !bars ? this._manualYearsChart(b.manual.year) : this._balanceChart(b)}</div>`);
   }
 
   /** One bar per year entered by hand for every kind that has entries, the shown year highlighted. */
