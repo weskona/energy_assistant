@@ -100,6 +100,10 @@ const STYLE = `
 .resillu{display:none}
 .eb-card.res{border-radius:var(--eb-radius-card);padding:24px 28px;box-shadow:0 10px 30px rgba(0,0,0,.35),0 0 44px rgba(52,211,153,.07);position:relative;z-index:1;overflow:visible}
 .eb-card.res .row{align-items:center}
+.eb-card.res{display:flex;flex-direction:column;min-height:284px}
+.eb-card.res .resgrid{flex:1 0 auto}
+.eb-card.pickbar{height:42px;box-sizing:border-box}
+.pickspacer{height:42px}
 .resdrive{display:flex;align-items:center;gap:12px;margin-left:auto;border:1px solid var(--eb-tile-border);background:var(--eb-tile);border-radius:var(--eb-radius-tile);padding:8px 16px}
 .resdrive .car{color:var(--eb-green);display:flex;filter:drop-shadow(0 0 6px rgba(52,211,153,.55))}
 .resub{font-size:12.5px;color:var(--eb-muted)}
@@ -5311,8 +5315,11 @@ class EnergyAssistantPanel extends HTMLElement {
     // Devices, areas and labels share one row, in this order. Missing cards leave more room for the others.
     const lists = `${devices}${areas}${labels}`;
     const hist = this._history ? this._historyChart(this._history) : `<div class="empty">${this._t("historyLoading")}</div>`;
+    // The card and the picture stand as low as in the Consumption tab (where the period picker is above them), so
+    // switching between the tabs makes no jump
+    const live = this._renderLiveResults(cur);
     return `<div class="grid">
-      ${this._renderLiveResults(cur)}
+      ${live ? `<div class="pickspacer fullrow" aria-hidden="true"></div>` : ""}${live}
       <div class="eb-card fullrow">
         <div class="row"><span class="eb-title">${this._t("history")}</span><span class="eb-label">24 h</span></div>
         ${hist}

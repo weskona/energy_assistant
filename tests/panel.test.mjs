@@ -5714,3 +5714,16 @@ test("consumption tab: the period picker stands over the card (not over the pict
   assert.match(src, /Math\.min\(cardBox\.top - pad - tabsTop, 80\)/); // the picture is sized like next to the card of the Power tab
   assert.match(src, /content\.style\.setProperty\("--pickl"/);
 });
+
+test("tabs: the card of the Power tab stands as low as the one of the Consumption tab and is as high, so switching makes no jump", () => {
+  const src = fs.readFileSync(new URL("../custom_components/energy_assistant/frontend/energy-assistant-panel.js", import.meta.url), "utf8");
+  // the period picker has a fixed height, the Power tab keeps a spacer of the same height in its place
+  assert.match(src, /\.eb-card\.pickbar\{height:42px;box-sizing:border-box\}/);
+  assert.match(src, /\.pickspacer\{height:42px\}/);
+  assert.match(src, /\.eb-card\.res\{display:flex;flex-direction:column;min-height:284px\}/); // both cards are at least this high
+  const html = livePanel({}, { h: st(1400), pv: st(900) })._renderHouse();
+  assert.ok(html.indexOf('class="pickspacer fullrow"') > -1 && html.indexOf('class="pickspacer fullrow"') < html.indexOf('class="reshero'));
+});
+  none._ready = true;
+  assert.doesNotMatch(none._renderHouse().replace(/<div class="eb-card">[\s\S]*$/, ""), /pickspacer/);
+});
