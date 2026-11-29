@@ -1,6 +1,7 @@
 // Tests for the panel calculation logic (node --test), no browser needed.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 
 let Panel;
 globalThis.HTMLElement = class {
@@ -4746,18 +4747,31 @@ function resultsPanel(extraCfg = {}, int = {}) {
   return p;
 }
 
-test("results: production, self-consumption ring and the savings with Tariffy", () => {
+test("results: the consumption of the period and its sources as one bar, the self-consumption ring and the savings with Tariffy", () => {
   const p = resultsPanel({}, { tariffy: { price: "sensor.t_preis", feed_in: "sensor.t_feed" } });
   const html = p._renderResults();
-  assert.match(html, /<span class="eb-title">Your results<\/span>/);
-  assert.match(html, /<div class="reslab">Weekly yield<\/div>\s*<div class="resnum"><span class="rn">30\.0<small>kWh/);
+  assert.match(html, /<span class="eb-title">Consumption of the week<\/span>/);
+  assert.doesNotMatch(html, /yield|Your results/i); // no caption of the production any more
+  // the big number is the consumption of the house: 27 kWh (production 30 + import 6 + discharge 1 - export 7 - charge 3)
+  assert.match(html, /<div class="resnum"><div class="pwr"><span class="rn">27\.0<small>kWh/);
+  // under it one bar with the sources like in the Power tab: grid 6, solar direct 20, storage 1
+  assert.match(html, /<div class="stackh"/);
+  assert.match(html, /Grid <em>6\.0 kWh<\/em>/);
+  assert.match(html, /Solar direct <em>20\.0 kWh<\/em>/);
+  assert.match(html, /Storage <em>1\.0 kWh<\/em>/);
+  assert.ok(html.indexOf("Grid <em>") < html.indexOf("Solar direct <em>") && html.indexOf("Solar direct <em>") < html.indexOf("Storage <em>"));
+  assert.doesNotMatch(html, /class="rbars"|class="rbar"/); // the column bars are gone
+  // the self-sufficiency of the period (78 %) stands next to the consumption, where it stands in the Power tab
+  const num = html.slice(html.indexOf('class="resnum"'), html.indexOf('class="hbars"'));
+  assert.match(num, /class="resself live"/);
+  assert.match(num, /<div class="reslab2">Self-sufficiency<\/div><div class="resbig">78<small>%<\/small><\/div>/);
+  // and the self-consumption (77 %) right beside it, in the same style
+  assert.match(num, /class="duo"[\s\S]*Self-sufficiency[\s\S]*<div class="reslab2">[^<]*<\/div><div class="resbig">77<small>%<\/small><\/div>/);
+  assert.equal((num.match(/class="resself live"/g) || []).length, 2);
+  assert.doesNotMatch(html.slice(html.indexOf('class="resr"')), /class="resself/); // the right column has the savings only
+  assert.doesNotMatch(html, /class="resbreak"/); // no wallbox line without a charging car
   assert.match(html, /class="donut"/); // the self-consumption ring with the house in the middle
-  assert.match(html, /<div class="resbig">77<small>%/);
   assert.match(html, /class="resillu"/); // the illustration beside the card
-  // the bars come in the four colors of the picture, a week keeps its seven days, each with its label
-  assert.match(html, /class="rbars"/);
-  assert.match(html, /background:var\(--eb-cyan\)/);
-  assert.equal((html.match(/class="rbar"/g) || []).length, 7);
   // consumption 27, import 6, discharge 1: 20 kWh direct and 1 kWh from the storage, each saves 0.30 - 0.08 = 0.22: 4.62 EUR, in whole euros
   assert.match(html, /Electricity cost<\/div><div class="resub">Savings<\/div>\s*<div class="resbig">5 € <span class="resper">per week/);
   // no electric car: the sentence is about the self-sufficiency, with the figure in bold
@@ -4768,11 +4782,11 @@ test("results: no savings without a price, the card also on a day without sun an
   const p = resultsPanel();
   assert.doesNotMatch(p._renderResults(), /Savings/);
   p._bal.totals.solar = 0; // a day without sun: the card is still there (a production counter is set up)
-  assert.match(p._renderResults(), /<div class="resnum"><span class="rn">0[.,]0<small>kWh/);
+  assert.match(p._renderResults(), /<div class="resnum"><div class="pwr"><span class="rn">27[.,]0<small>kWh/);
   const noPv = resultsPanel();
   noPv._config = { ...noPv._config, energy_solar: [] }; // no production counter and no production: the card is still there
   noPv._bal.totals.solar = null;
-  assert.match(noPv._renderResults(), /<div class="resnum"><span class="rn">0[.,]0<small>kWh/);
+  assert.match(noPv._renderResults(), /<div class="resnum"><div class="pwr"><span class="rn">27[.,]0<small>kWh/);
   const failed = resultsPanel();
   failed._bal.failed = true; // only a failed request leaves it out
   assert.equal(failed._renderResults(), "");
@@ -4809,22 +4823,39 @@ test("results: the energy of the wallboxes comes from the statistics with the ba
   assert.equal(p._bal.ev, null);
 });
 
-test("results: other periods are shown as four bars (quarters, weeks of the month, parts of the day)", () => {
-  const four = (range, n) => {
+test("results: without a price (no savings) the card has no divider to nothing, the left part has a fixed width", () => {
+  const html = resultsPanel()._renderResults();
+  assert.match(html, /<div class="resgrid solo">/);
+  const priced = resultsPanel({}, { tariffy: { price: "sensor.t_preis", feed_in: "sensor.t_feed" } })._renderResults();
+  assert.match(priced, /<div class="resgrid">/);
+  const src = fs.readFileSync(new URL("../custom_components/energy_assistant/frontend/energy-assistant-panel.js", import.meta.url), "utf8");
+  assert.match(src, /\.resgrid:not\(\.three\)\{grid-template-columns:minmax\(0,560px\) minmax\(0,1fr\)\}/);
+});
+
+test("results: the title names the period, today says today, and the wallbox line shows house and wallbox while the car charged", () => {
+  const titleOf = (range, off) => {
     const p = resultsPanel();
     p._usRange = range;
-    p._usOff = 0;
-    const win = p._balWindow(range, 0);
-    assert.equal(win.edges.length - 1 >= n - 1, true);
-    p._bal = { range, off: 0, win, at: Date.now(), failed: false, rows: Array.from({ length: win.edges.length - 1 }, (_, i) => ({ t: win.edges[i], solar: i + 1, imp: null, exp: null, cons: null })), totals: { solar: 100, self: 50 }, before: null };
-    return p._renderResults();
+    p._usOff = off;
+    const win = p._balWindow(range, off);
+    p._bal = { range, off, win, at: Date.now(), failed: false, rows: [], totals: { solar: 10, imp: 4, exp: 1, chg: 0, dis: 0, cons: 13, self: 90, autarky: 70 }, before: null };
+    return /<span class="eb-title">([^<]*)<\/span>/.exec(p._renderResults())[1];
   };
-  const year = four("year", 12);
-  assert.equal((year.match(/class="rbar"/g) || []).length, 4);
-  assert.match(year, /<span>Q1<\/span>[\s\S]*<span>Q4<\/span>/);
-  assert.equal((four("month", 28).match(/class="rbar"/g) || []).length, 4);
-  assert.equal((four("day", 24).match(/class="rbar"/g) || []).length, 4);
-  assert.match(four("day", 24), /<span>0–6<\/span>/);
+  assert.equal(titleOf("day", 0), "Consumption today");
+  assert.equal(titleOf("day", -1), "Consumption of the day"); // an earlier day
+  assert.equal(titleOf("week", 0), "Consumption of the week");
+  assert.equal(titleOf("month", 0), "Consumption of the month");
+  assert.equal(titleOf("year", 0), "Consumption of the year");
+  // the car charged 4 kWh of the 27: the house itself used 23
+  const p = resultsPanel();
+  p._bal.ev = 4;
+  assert.match(p._renderResults(), /<div class="pwr"><span class="rn">27\.0<small>kWh<\/small><\/span><div class="resbreak"><span>House <b>23\.0 kWh<\/b><\/span><span class="wb">Wallbox <b>4\.0 kWh<\/b><\/span><\/div><\/div>/);
+  // several storages with their own counters: each storage has its own part of the bar
+  const q = resultsPanel();
+  q._bal.units = [{ chg: 1, dis: 0.6 }, { chg: 2, dis: 0.4 }];
+  const html = q._renderResults();
+  assert.match(html, /Storage 1 <em>0\.6 kWh<\/em>/);
+  assert.match(html, /Storage 2 <em>0\.4 kWh<\/em>/);
 });
 
 // ---- batteries of the storages in the picture of the results card
@@ -4868,10 +4899,10 @@ test("results: with several storages the picture grows, so the card moves to the
   const one = batteryPanel({ battery_soc: ["sensor.s1"] }, { "sensor.s1": 50 })._renderResults();
   const three = batteryPanel({ battery_soc: ["sensor.s1"], battery_soc_more: ["sensor.s2", "sensor.s3"] }, { "sensor.s1": 50, "sensor.s2": 50, "sensor.s3": 50 })._renderResults();
   const none = resultsPanel()._renderResults();
-  assert.ok(Math.abs(widthOf(none) - 1.06) < 0.001); // a little room at the left for the power pole
+  assert.ok(Math.abs(widthOf(none) - 1.06) < 0.001); // the basic width of the picture
   assert.equal(widthOf(one), widthOf(none)); // one battery fits as it is
   assert.ok(widthOf(three) > widthOf(none) + 0.1); // three need room
-  assert.match(three, /viewBox="-24 0 4[5-9]\d 290"/);
+  assert.match(three, /viewBox="6 0 4[5-9]\d 290"/); // starts at 6 (no power pole at the left), the right edge stays
 });
 
 // ---- energy flow in the picture of the results card (kWh of the shown period)
@@ -4882,9 +4913,12 @@ function flowPanel(totals, cfg) {
   return p;
 }
 
-test("results: the power pole is always there, the flows show the kWh of the period", () => {
+test("results: the distribution box and the underground cables are always there, the flows show the kWh of the period", () => {
   const none = flowPanel({ solar: 30, imp: null, exp: null, chg: null, dis: null });
-  assert.match(none._renderResults(), /M18 270V104/); // the pole (grid)
+  const art = none._renderResults();
+  assert.match(art, /class="hub"/); // the distribution box on the wall, the junction of the house
+  assert.match(art, /M18 271L155 271L155 219/); // the underground cable of the grid: along the ground, up into the box
+  assert.doesNotMatch(art, /M18 270V104/); // no power pole any more
   const html = flowPanel({ solar: 7910, imp: 256.2, exp: 33.1, chg: 81.9, dis: 76.9 }, { battery_soc: ["sensor.soc"] })._renderResults();
   assert.doesNotMatch(html, /class="flow"[^>]*stroke="#f06292"/); // (no state for the storage here: nothing drawn)
   const p = flowPanel({ solar: 7910, imp: 256.2, exp: 33.1, chg: 81.9, dis: 76.9 }, { battery_soc: ["sensor.soc"] });
@@ -5023,11 +5057,12 @@ test("power tab: the picture shows the power of now in watts, below the notices"
   assert.match(live, />3,200 W</);
   assert.match(live, />1,800 W</);
   assert.match(live, />900 W</);
-  assert.match(live, />7,400 W</);
+  assert.match(live, />PV 3,200 W</); // the car: the surplus of the sun first, the rest from the grid
+  assert.match(live, />Grid 4,200 W</);
   assert.doesNotMatch(live, /kW/);
   // the car is only in the picture (the flow into the garage), not as a box or a sentence in the card
   assert.doesNotMatch(html, /class="resdrive"|class="resdk"|electric car is charging/);
-  assert.match(html, /<span class="resper">per hour<\/span>/); // what the sun saves per hour
+  assert.match(html, /Savings per hour/); // what the sun saves per hour
   assert.match(html, /class="unit" data-soc="50"/); // the storage with its live level
 });
 
@@ -5405,13 +5440,19 @@ function savingsPanel(price, feed, eta, totals) {
   return p;
 }
 
-test("power tab: the savings box shows the own power used today (direct plus from the storage) in kWh and the saving in money, the hourly value only until today is loaded", () => {
-  assert.match(savingsPanel(0.4, 0.1, null)._renderHouse(), /<span class="resper">per hour<\/span>/); // today is not loaded yet
+test("power tab: the savings box always shows both, per hour right now and today (money and kWh)", () => {
+  // today is not loaded yet: the hourly value is there, today is 0
+  const early = savingsPanel(0.4, 0.1, null)._renderHouse();
+  assert.match(early, /Savings per hour<\/div>\s*<div class="resbig">[^<]*€/);
+  assert.match(early, /Savings today<\/div><div class="resbig">0[.,]00 €? ?[^<]*<span class="resper">0[.,]0 kWh<\/span>/);
   // consumption 20, import 5, discharge 5: 10 kWh direct and 5 kWh from the storage, 15 kWh at 0.40 - 0.10 = 0.30: 4.50
   const html = savingsPanel(0.4, 0.1, null, { solar: 20, exp: 4, chg: 6, dis: 5, imp: 5, cons: 20 })._renderHouse();
-  assert.match(html, /Savings today/);
-  assert.match(html, /<div class="resbig">4[.,]50 €? ?[^<]*<span class="resper">15\.0 kWh<\/span>/);
-  assert.doesNotMatch(html, /per hour/);
+  assert.match(html, /Savings per hour/);
+  assert.match(html, /Savings today<\/div><div class="resbig">4[.,]50 €? ?[^<]*<span class="resper">15\.0 kWh<\/span>/);
+  // the hourly line stays above the one of today
+  assert.ok(html.indexOf("Savings per hour") < html.indexOf("Savings today"));
+  // no price: no block at all
+  assert.doesNotMatch(livePanel({}, { h: st(1000) })._renderHouse(), /class="ressave"/);
 });
 
 test("savings: a kWh used directly costs the feed-in tariff, a kWh from the storage that divided by the round trip (PV Assistant)", () => {
@@ -5439,7 +5480,7 @@ test("savings: never negative, a price below the lost feed-in revenue saves noth
   assert.equal(p._savedBy(totals, -0.05, 0.08).money, 0);
   const html = p._renderHouse();
   assert.match(html, /<div class="resbig">0[.,]00 €? ?[^<]*<span class="resper">15\.0 kWh<\/span>/);
-  assert.doesNotMatch(html.slice(html.indexOf("Savings today")), /-0[.,]\d\d/);
+  assert.doesNotMatch(html.slice(html.indexOf("Savings per hour")), /-0[.,]\d\d/);
   // the storage part costs more than the price (0.10 / 0.8 = 0.125 > 0.105), the sum is below 0: nothing is saved
   assert.equal(savingsPanel(0.105, 0.1, 80, totals)._savedBy(totals, 0.105, 0.1).money, 0);
 });
@@ -5568,4 +5609,81 @@ test("cost totals: the loader asks for the totals of the labels, areas and devic
   await p._maybeLoadEvCost();
   assert.ok(asked.includes("sensor.c1") && asked.includes("sensor.c2"));
   assert.equal(p._evCosts.get("sensor.c1|year|0").v, 0.4); // new sensors without statistics: the live value
+});
+
+test("power tab: while a car charges a line under the power says what the house uses and what the wallbox takes, otherwise there is none", () => {
+  const int = { ev_assistant: { vehicles: [{ name: "EV", live: "sensor.evlive" }] } };
+  const p = livePanel({}, { h: st(1850), pv: st(900) }, int);
+  p._hass.states["sensor.evlive"] = { state: "on", attributes: { evcc_live: { charging: true, charge_power: 1.35 } } };
+  const html = p._renderHouse();
+  // the line sits right under the power, inside the same block
+  assert.match(html, /<div class="pwr"><span class="rn">1,850<small>W<\/small><\/span><div class="resbreak"><span>House <b>500 W<\/b><\/span><span class="wb">Wallbox <b>1,350 W<\/b><\/span><\/div><\/div>/);
+  p._hass.language = "de";
+  assert.match(p._renderHouse(), /Haus <b>500 W<\/b>[\s\S]*Wallbox <b>1\.350 W<\/b>|Haus <b>500 W<\/b>[\s\S]*Wallbox <b>1,350 W<\/b>/);
+  // the wallbox is part of the house power: never a negative house part
+  const small = livePanel({}, { h: st(1000) }, int);
+  small._hass.states["sensor.evlive"] = { state: "on", attributes: { evcc_live: { charging: true, charge_power: 7.4 } } };
+  assert.match(small._renderHouse(), /House <b>0 W<\/b>/);
+  // no charging car: no extra line
+  const none = livePanel({}, { h: st(1850) }, int);
+  none._hass.states["sensor.evlive"] = { state: "off", attributes: { evcc_live: { charging: false, charge_power: 0 } } };
+  assert.doesNotMatch(none._renderHouse(), /class="resbreak"/);
+  assert.doesNotMatch(livePanel({}, { h: st(1850) })._renderHouse(), /class="resbreak"/); // without EV Assistant
+});
+
+test("power tab: the power to the car is split into sun and grid (the storage does not feed it), the arrow has the color of the biggest source", () => {
+  const int = { ev_assistant: { vehicles: [{ name: "EV", live: "sensor.evlive" }] } };
+  const make = (states, kw = 1.375) => {
+    const p = livePanel({}, states, int);
+    p._hass.states["sensor.evlive"] = { state: "on", attributes: { evcc_live: { charging: true, charge_power: kw } } };
+    return p._renderHouse();
+  };
+  const lines = (html) => [...html.matchAll(/>((?:PV|Storage|Grid) [\d.,]+ W)</g)].map((m) => m[1]);
+  const arrow = (html) => (html.match(/<path class="flow" d="M151 212[^>]*stroke="(#[0-9a-f]+)"/) || [])[1]; // out of the box to the car
+  // house 2200 W (car 1375 W included), sun 900 W: the rest of the house uses 825 W, so 75 W of the sun are left for the car
+  const little = make({ h: st(2200), pv: st(900), gi: st(1300), bd: st(900) });
+  assert.deepEqual(lines(little), ["PV 75 W", "Grid 1,300 W"]); // not a watt from the storage, even if it delivers
+  assert.equal(arrow(little), "#60a5fa"); // the grid is the biggest source: blue
+  // plenty of sun: the car takes all of it from the sun, the arrow is orange
+  const sunny = make({ h: st(2200), pv: st(5000), gi: st(0), bd: st(0) });
+  assert.deepEqual(lines(sunny), ["PV 1,375 W"]);
+  assert.equal(arrow(sunny), "#ff9800");
+  // no sun: everything from the grid
+  assert.deepEqual(lines(make({ h: st(2200), pv: st(0), gi: st(2200), bd: st(0) })), ["Grid 1,375 W"]);
+  // without a production sensor there is no split: the total of the car, in the green of the car
+  const none = livePanel({ solar_power: [] }, { h: st(2200) }, int);
+  none._hass.states["sensor.evlive"] = { state: "on", attributes: { evcc_live: { charging: true, charge_power: 1.375 } } };
+  const html = none._renderHouse();
+  assert.deepEqual(lines(html), []);
+  assert.match(html, />1,375 W</);
+  assert.equal(arrow(html), "#34d399");
+});
+
+test("picture: the grid comes in underground, the box is the junction: sun and storage have their ports on its top", () => {
+  const p = flowPanel({ solar: 7910, imp: 256.2, exp: 33.1, chg: 0, dis: 76.9 }, { battery_soc: ["sensor.soc"] });
+  p._hass.states["sensor.soc"] = { state: "50", attributes: { unit_of_measurement: "%" } };
+  const html = p._renderResults();
+  // import and feed-in are two cables along the ground that end and begin at the box
+  assert.match(html, /<path class="flow" d="M18 271L155 271L155[^"]*"[^>]*stroke="#60a5fa"/);
+  assert.match(html, /<path class="flow" d="M165 219L165 277L[\d.]+ 277(?:\.0)?"[^>]*stroke="#a78bfa"/);
+  // one storage: one lane (the same port for charging and discharging)
+  assert.match(html, /<path class="flow" d="M283 192L283 168L164 168L164[^"]*"[^>]*stroke="#4db6ac"/); // the storage delivers along the lane into the box
+  assert.doesNotMatch(html.slice(html.indexOf('class="hub"'), html.indexOf("</g>", html.indexOf('class="hub"'))), /V174H/); // no second lane
+  // several storages: two lanes, one can charge while another delivers
+  const two = batteryPanel({ battery_soc: ["sensor.s1"], battery_soc_more: ["sensor.s2"] }, { "sensor.s1": 50, "sensor.s2": 40 })._renderResults();
+  const hub = two.slice(two.indexOf('class="hub"'), two.indexOf("</g>", two.indexOf('class="hub"')));
+  assert.match(hub, /V166H/);
+  assert.match(hub, /V174H/);
+  // the car stands in front of the house (no garage), the bushes in front of the wall
+  assert.match(html, /<g class="car" transform="translate\(-62 0\)">/);
+  assert.match(html, /<g class="bushes">/);
+  assert.doesNotMatch(html, /<rect x="82" y="182" width="86" height="76"/); // the garage is gone
+});
+
+test("consumption tab: the period picker stands over the card (not over the picture), the picture is as big as in the Power tab", () => {
+  const src = fs.readFileSync(new URL("../custom_components/energy_assistant/frontend/energy-assistant-panel.js", import.meta.url), "utf8");
+  assert.match(src, /\.eb-card\.pickbar\{[^}]*margin-left:var\(--pickl,0\)/); // starts where the card starts
+  assert.match(src, /@media \(max-width:640px\)\{\.eb-card\.pickbar\{margin-left:0\}/); // on a phone it takes the whole width
+  assert.match(src, /Math\.min\(cardBox\.top - pad - tabsTop, 80\)/); // the picture is sized like next to the card of the Power tab
+  assert.match(src, /content\.style\.setProperty\("--pickl"/);
 });

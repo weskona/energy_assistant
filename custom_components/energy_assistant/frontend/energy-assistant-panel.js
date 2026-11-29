@@ -51,7 +51,7 @@ const STYLE = `
 .bpick{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
 .bpick .segs{margin-top:0}
 .bpick .nav{display:flex;align-items:center;gap:8px;margin-left:auto}
-.eb-card.pickbar{padding:8px 16px;border-radius:16px}
+.eb-card.pickbar{padding:8px 16px;border-radius:16px;margin-left:var(--pickl,0)}
 .pickbar .bpick{margin-top:0}
 .pickbar .seg{padding:3px 12px;line-height:1.25}
 .bpick .lab{min-width:11em;text-align:center;font-weight:600;font-size:14px}
@@ -107,6 +107,8 @@ const STYLE = `
 .resgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-top:20px}
 .resl{padding-right:28px;border-right:1px solid var(--eb-line)}
 .resgrid{align-items:start}
+.resgrid:not(.three){grid-template-columns:minmax(0,560px) minmax(0,1fr)}
+.resgrid.solo .resl{border-right:0}
 .resgrid.three{grid-template-columns:360px 270px minmax(0,1fr)}
 .resself.live{padding-bottom:0;gap:12px}
 .resself.live .resring,.resself.live .resring .donut{width:72px;height:72px}
@@ -126,15 +128,15 @@ const STYLE = `
 .resgrid.three{align-items:stretch}
 .resgrid.three .resl{padding-right:22px;display:flex;flex-direction:column}
 .resgrid.three .hbars{margin-top:auto;padding-top:22px}
-.resgrid.three .resm>:last-child{margin-top:auto}
+.resgrid.three .resm>.bline:last-child{margin-top:auto}
 .stackleg,.resm .bline{line-height:20px;min-height:20px}
 .resm .bline{align-items:center}
-.resgrid.three .resr{padding-left:22px}
+.resgrid.three .resr{padding-left:22px;justify-content:flex-start}
 .resgrid.three .resnum{font-size:44px;margin-top:0;gap:16px}
 .resgrid.three .resnum small{font-size:16px}
 .resgrid.three .pig{display:none}
 .resgrid.three .ressave .resbig{font-size:26px}
-.resm{padding:0 22px;border-right:1px solid var(--eb-line);display:flex;flex-direction:column;justify-content:center;gap:8px;min-width:0}
+.resm{padding:0 22px;border-right:1px solid var(--eb-line);display:flex;flex-direction:column;justify-content:flex-start;gap:8px;min-width:0}
 .resm .dials{display:flex;flex-direction:column;gap:10px}
 .resm .bline{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--eb-dim)}
 .resm .bline b{font-size:15px;color:var(--eb-text)}
@@ -143,11 +145,6 @@ const STYLE = `
 .resnum{display:flex;align-items:flex-start;gap:10px;font-size:56px;font-weight:800;line-height:1.05;color:var(--eb-text);margin-top:8px}
 .resnum small{font-size:20px;font-weight:600;color:var(--eb-muted)}
 .rn{display:flex;align-items:baseline;gap:8px;min-width:0}
-.stackbadge{display:flex;flex-direction:column;gap:4px;margin-left:auto;align-self:flex-start;margin-top:4px}
-.stackbadge i{display:block;height:7px;width:38px;border-radius:3px;background:var(--eb-green);box-shadow:0 0 8px rgba(52,211,153,.5)}
-.stackbadge i:nth-child(2){background:var(--eb-blue);width:30px;box-shadow:0 0 8px rgba(96,165,250,.5)}
-.stackbadge i:nth-child(3){background:var(--eb-solar);width:34px;box-shadow:0 0 8px rgba(255,152,0,.5)}
-.stackbadge i:nth-child(4){background:var(--eb-cyan);width:24px;box-shadow:0 0 8px rgba(56,189,248,.5)}
 .hbars{margin-top:22px}
 .stackh{display:flex;gap:3px;height:10px;border-radius:5px;background:var(--eb-line);overflow:hidden}
 .stackh i{display:block;min-width:4px}
@@ -156,23 +153,24 @@ const STYLE = `
 .stackleg b{width:10px;height:10px;border-radius:3px}
 .stackleg.many{flex-wrap:wrap}
 .stackleg em{font-style:normal;font-weight:700;color:var(--eb-text)}
-.rbars{display:flex;gap:14px;margin-top:20px}
-.rbar{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px}
-.rcol{width:100%;height:96px;display:flex;align-items:flex-end;border-bottom:1px solid var(--eb-line)}
-.rcol i{display:block;width:100%;border-radius:8px 8px 0 0;opacity:.92;box-shadow:0 0 16px -2px rgba(255,255,255,.25)}
-.rcol i:hover{opacity:1}
-.rbar span{font-size:12px;color:var(--eb-dim);white-space:nowrap}
 .resbig{font-size:36px;font-weight:800;line-height:1.1;color:var(--eb-text)}
 .resbig small{font-size:18px;font-weight:700;margin-left:3px;color:var(--eb-muted)}
 .reslab2{font-size:16px;color:var(--eb-muted);margin-top:2px}
 .resper{font-size:14px;font-weight:500;color:var(--eb-muted);white-space:nowrap}
 .ressave .resbig{font-size:32px;white-space:nowrap}
-.resself{display:flex;align-items:center;gap:18px;padding-bottom:18px}
+.resgrid.three .ressave .resub2{margin-top:10px}
+.resself{display:flex;align-items:center;gap:16px;padding-bottom:8px}
 .resnum .resself{margin-left:auto;padding-bottom:0;font-size:16px}
-.resring{position:relative;flex:none;width:96px;height:96px}
-.resring .donut{width:96px;height:96px;display:block;filter:drop-shadow(0 0 7px rgba(52,211,153,.45))}
+.resnum .duo{display:flex;gap:22px;margin-left:auto}
+.resnum .duo .resself{margin-left:0}
+.pwr{display:flex;flex-direction:column;flex:none}
+.resbreak{display:flex;gap:12px;margin-top:2px;font-size:13px;font-weight:500;line-height:1.3;color:var(--eb-dim);white-space:nowrap}
+.resbreak b{color:var(--eb-text);font-weight:700}
+.resbreak .wb b{color:var(--ea-wallbox, #34d399)}
+.resring{position:relative;flex:none;width:72px;height:72px}
+.resring .donut{width:72px;height:72px;display:block;filter:drop-shadow(0 0 7px rgba(52,211,153,.45))}
 .resring .mid{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex}
-.ressave{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:18px;border-top:1px solid var(--eb-line)}
+.ressave{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:12px;border-top:1px solid var(--eb-line)}
 .ressave .pig{flex:none;display:flex}
 .resr>.ressave:first-child{border-top:0;padding-top:0}
 .resfoot{margin:22px -28px -24px;padding:16px 28px;border-radius:0 0 var(--eb-radius-card) var(--eb-radius-card);background:var(--eb-tile);border-top:1px solid var(--eb-tile-border);color:var(--eb-muted);font-size:14.5px}
@@ -192,7 +190,7 @@ const STYLE = `
 .resillu .glowa{filter:drop-shadow(0 0 9px rgba(255,200,100,.8))}
 .resfoot{padding-left:112px}
 }
-@media (max-width:640px){.apill .atext{display:none}.apill{padding:8px 10px}.resgrid,.resgrid.three{grid-template-columns:minmax(0,1fr);row-gap:20px}.resl{padding-right:0;border-right:0}.resm{padding:0;border-right:0}.resr{padding-left:0}.resdrive{margin-left:0;flex-basis:100%}.resnum{font-size:40px}.eb-card.res{padding:18px}.resfoot{margin:18px -18px -18px;padding:14px 18px}}
+@media (max-width:640px){.eb-card.pickbar{margin-left:0}.apill .atext{display:none}.apill{padding:8px 10px}.resgrid,.resgrid.three{grid-template-columns:minmax(0,1fr);row-gap:20px}.resl{padding-right:0;border-right:0}.resm{padding:0;border-right:0}.resr{padding-left:0}.resdrive{margin-left:0;flex-basis:100%}.resnum{font-size:40px}.eb-card.res{padding:18px}.resfoot{margin:18px -18px -18px;padding:14px 18px}}
 .tiles.compact{grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px;margin-top:12px}
 .tiles.compact .eb-tile{padding:8px 10px}
 .tiles.compact .eb-label{font-size:10.5px}
@@ -415,17 +413,21 @@ const STRINGS = {
     liveTitle: "Right now",
     liveHouse: "Consumption now",
     liveFeed: "Feed-in",
+    liveHouseOnly: "House",
+    evSrcPv: "PV",
+    evSrcGrid: "Grid",
+    liveWallbox: "Wallbox",
     resPerHour: "per hour",
     resToday: "today",
     liveFootSelf: "Right now you cover **{pct} %** of your electricity needs yourself.",
     liveFootToday: "You have covered **{pct} %** of your electricity needs with solar today.",
-    resTitle: "Your results",
+    resTitleToday: "Consumption today",
+    resTitle_day: "Consumption of the day",
+    resTitle_week: "Consumption of the week",
+    resTitle_month: "Consumption of the month",
+    resTitle_year: "Consumption of the year",
     resCost: "Electricity cost",
     resSaving: "Savings",
-    resYield_day: "Daily yield",
-    resYield_week: "Weekly yield",
-    resYield_month: "Monthly yield",
-    resYield_year: "Annual yield",
     resPer_day: "per day",
     resPer_week: "per week",
     resPer_month: "per month",
@@ -824,17 +826,21 @@ const STRINGS = {
     liveTitle: "Jetzt",
     liveHouse: "Verbrauch jetzt",
     liveFeed: "Einsp.",
+    liveHouseOnly: "Haus",
+    evSrcPv: "PV",
+    evSrcGrid: "Netz",
+    liveWallbox: "Wallbox",
     resPerHour: "pro Stunde",
     resToday: "heute",
     liveFootSelf: "Gerade decken Sie **{pct} %** Ihres Strombedarfs selbst.",
     liveFootToday: "Du hast heute **{pct} %** deines Strombedarfs durch PV gedeckt.",
-    resTitle: "Ihre Ergebnisse",
+    resTitleToday: "Verbrauch heute",
+    resTitle_day: "Verbrauch des Tages",
+    resTitle_week: "Verbrauch der Woche",
+    resTitle_month: "Verbrauch des Monats",
+    resTitle_year: "Verbrauch des Jahres",
     resCost: "Stromkosten",
     resSaving: "Einsparung",
-    resYield_day: "Tagesertrag",
-    resYield_week: "Wochenertrag",
-    resYield_month: "Monatsertrag",
-    resYield_year: "Jahresertrag",
     resPer_day: "am Tag",
     resPer_week: "pro Woche",
     resPer_month: "pro Monat",
@@ -1275,7 +1281,11 @@ function cleanHistory(value, maxYear = Infinity) {
 // Flat illustrations of the results card (inline, so they do not depend on an icon font).
 // Home batteries in front of the house (instead of the door): one for each storage, standing apart on the grass and
 // filled up to its charge level, the percentage below it.
-const RES_BAT_X = 258; // the batteries start right of the window
+const RES_VB_X = 6; // the picture starts here at the left (there is no pole any more)
+const RES_VB_PAD = -24 - RES_VB_X; // keeps the right edge where it was
+const RES_HOUSE_D = 0; // the house keeps its old width (the distribution box stands between the garage and the window)
+const RES_CAR_SHIFT = 62; // the car stands in front of the left wall of the house, half in front of it
+const RES_BAT_X = 258 + RES_HOUSE_D; // the batteries start right of the flow area
 function resBatterySize(n) {
   const w = n === 1 ? 34 : n === 2 ? 30 : n === 3 ? 27 : 24, gap = n === 1 ? 0 : n === 2 ? 20 : n === 3 ? 18 : 14;
   return { w, gap, total: n * w + (n - 1) * gap };
@@ -1283,7 +1293,7 @@ function resBatterySize(n) {
 /** How much wider than 400 the picture is, so the batteries stand left of the card that overlaps its right edge. */
 function resExtra(socs) {
   const n = Math.min(4, socs.length);
-  return n ? Math.max(0, RES_BAT_X + resBatterySize(n).total + 92 - 400) : 0;
+  return n ? Math.max(RES_HOUSE_D, RES_BAT_X + resBatterySize(n).total + 92 - 400) : RES_HOUSE_D;
 }
 function resBatteries(socs) {
   const list = socs.slice(0, 4), n = list.length;
@@ -1318,15 +1328,53 @@ function resBatteries(socs) {
   return out;
 }
 
-// The two wires from the pole to the house run parallel, 7 units apart: import on the upper, feed-in on the lower one.
-const RES_WIRE = { in: ["36 115.5", "50.5 137.5", "64.5 150.5"], out: ["30 121", "44.5 143", "58.5 156"] };
-/** The power pole at the left of the house: the grid (import and feed-in), with the wire to the house. */
-function resPole() {
-  return `<path d="M18 270V104" stroke="#6a5640" stroke-width="5.5" stroke-linecap="round"/><path d="M3 118h35" stroke="#6a5640" stroke-width="4" stroke-linecap="round"/><path d="M7 133h22" stroke="#6a5640" stroke-width="3.2" stroke-linecap="round"/>`
-    + `<rect x="22" y="146" width="9" height="15" rx="2.5" fill="#55607a" stroke="#7a89ad" stroke-width="1"/>`
-    + `<circle cx="4.5" cy="115" r="2.5" fill="#aab6cf"/><circle cx="18" cy="101" r="2.5" fill="#aab6cf"/><circle cx="36" cy="115.5" r="2.4" fill="#aab6cf"/><circle cx="30" cy="121" r="2.4" fill="#aab6cf"/>`
-    + `<path d="M${RES_WIRE.in[0]}Q${RES_WIRE.in[1]} ${RES_WIRE.in[2]}" fill="none" stroke="#37405a" stroke-width="1.4"/><path d="M${RES_WIRE.out[0]}Q${RES_WIRE.out[1]} ${RES_WIRE.out[2]}" fill="none" stroke="#37405a" stroke-width="1.4"/>`
-    + `<path d="M4.5 115Q-6 124 -12 120" fill="none" stroke="#37405a" stroke-width="1.8"/>`;
+/**
+ * The distribution box on the house wall, between the window and the storages: the junction of the house. Everything
+ * flows through it: the grid and the sun come in, the car, the storages and the feed-in go out of it. The wires are
+ * static art (they are there without a flow), the flows are drawn over them.
+ */
+const RES_HUB = { x: 160, y: 206, w: 18, h: 22 }; // the middle of the box, between the garage and the window
+const RES_GRID_X = 18; // where the underground cables of the grid leave the picture (left)
+const RES_HUB_WIRE = {
+  // The grid comes in underground: along the ground from the left, then up the wall into the box (import left, feed-in
+  // right). A wire with corners is { from, corners, to }, a curve [from, control point, to].
+  in: { from: [RES_GRID_X, 271], corners: [[155, 271]], to: [155, 219] },
+  out: { from: [165, 219], corners: [[165, 277]], to: [RES_GRID_X, 277] },
+  pv: [[RES_HUB.x - 4, 134], null, [RES_HUB.x - 4, 194]], // from the panels, into the top of the box (left)
+  car: { from: [151, 212], corners: [[144, 212], [144, 234]], to: [160 - RES_CAR_SHIFT + 4, 234] }, // out of the left of the box, along the floor of the garage, to the car outside
+};
+// The lanes above the window between the box and the storages. One storage never charges and discharges at the same time,
+// so it gets one lane (the arrow runs into the box when it delivers and out of it when it charges) and one port on the top
+// of the box, right of the one of the sun. With several storages one can charge while another delivers: two lanes.
+function resBus(n) {
+  const x = RES_HUB.x;
+  return n > 1 ? { up: { x: x + 1, y: 166 }, down: { x: x + 7, y: 174 } } : { up: { x: x + 4, y: 168 }, down: { x: x + 4, y: 168 } };
+}
+/** The storage columns: for each storage the x of its discharge arrow (right) and its charge arrow (left). */
+function resBusStops(n) {
+  const { w, gap } = resBatterySize(n), off = w >= 27 ? 8 : 7;
+  return Array.from({ length: n }, (_, i) => { const cx = RES_BAT_X + i * (w + gap) + w / 2; return { dis: cx + off, chg: cx - off }; });
+}
+function resHub(socs = []) {
+  const w = "fill=\"none\" stroke=\"#3d486a\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"";
+  const p = (pts) => (pts.corners
+    ? `M${[pts.from, ...pts.corners, pts.to].map((q) => q.join(" ")).join("L")}`
+    : pts[1] ? `M${pts[0].join(" ")}Q${pts[1].join(" ")} ${pts[2].join(" ")}` : `M${pts[0].join(" ")}L${pts[2].join(" ")}`);
+  const n = Math.min(4, socs.length);
+  const { x, y } = RES_HUB;
+  let bus = "";
+  if (n) {
+    const stops = resBusStops(n), last = stops[n - 1];
+    const B = resBus(n), far = Math.max(last.dis, last.chg);
+    bus += `<path d="M${B.up.x} ${y - 11}V${B.up.y}H${far}" ${w}/>`;
+    if (n > 1) bus += `<path d="M${B.down.x} ${y - 11}V${B.down.y}H${far}" ${w}/>`;
+    for (const st of stops) bus += `<path d="M${st.dis} ${B.up.y}V192M${st.chg} ${B.down.y}V192" ${w}/>`;
+  }
+  return `<g class="hub">`
+    + `<path d="${p(RES_HUB_WIRE.in)}" ${w} stroke-dasharray="2 3"/><path d="${p(RES_HUB_WIRE.out)}" ${w} stroke-dasharray="2 3"/><path d="${p(RES_HUB_WIRE.pv)}" ${w}/><path d="${p(RES_HUB_WIRE.car)}" ${w}/>`
+    + bus
+    + `<rect x="${x - 9}" y="${y - 11}" width="${RES_HUB.w}" height="${RES_HUB.h}" rx="3" fill="#3a4560" stroke="#7a89ad" stroke-width="1.1"/>`
+    + `<path d="M${x - 5} ${y - 6}h10M${x - 5} ${y - 1}h10M${x - 5} ${y + 4}h10" stroke="#aab6cf" stroke-width="1.2" stroke-linecap="round"/></g>`;
 }
 
 const RES_FLOW = { pv: "#ff9800", in: "#60a5fa", out: "#a78bfa", charge: "#f06292", discharge: "#4db6ac", ev: "#34d399" };
@@ -1345,38 +1393,51 @@ function resFlows(flows, socs) {
   // A flow: a band of the width of its share and a triangular head at its end, turned along the line. `from` and `to`
   // are the ends, `via` the control point of a curve (or null for a straight line).
   const path = (from, via, to, key, f) => {
-    const w = width(f), color = RES_FLOW[key];
-    const dx = to[0] - (via ? via[0] : from[0]), dy = to[1] - (via ? via[1] : from[1]);
+    const w = width(f), color = f.color || RES_FLOW[key]; // the car's arrow has the color of its biggest source
+    // `via` is a control point (a curve), or { corners } (a line with corners), or null (a straight line)
+    const corners = via?.corners, ctrl = corners ? null : via;
+    const prev = corners ? corners[corners.length - 1] : ctrl || from;
+    const dx = to[0] - prev[0], dy = to[1] - prev[1];
     const len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
-    const L = 4.5 + w * 1.4, H = 2.4 + w * 0.9; // head length and half width
+    const L = 3.2 + w * 0.9, H = 1.7 + w * 0.6; // head length and half width
     const bx = to[0] - ux * L, by = to[1] - uy * L; // base of the head, where the line ends
-    const d = via ? `M${from[0]} ${from[1]}Q${via[0]} ${via[1]} ${bx.toFixed(1)} ${by.toFixed(1)}` : `M${from[0]} ${from[1]}L${bx.toFixed(1)} ${by.toFixed(1)}`;
+    const end = `${bx.toFixed(1)} ${by.toFixed(1)}`;
+    const d = corners ? `M${[from, ...corners].map((q) => q.join(" ")).join("L")}L${end}` : ctrl ? `M${from[0]} ${from[1]}Q${ctrl[0]} ${ctrl[1]} ${end}` : `M${from[0]} ${from[1]}L${end}`;
     const head = `${to[0]},${to[1]} ${(bx - uy * H).toFixed(1)},${(by + ux * H).toFixed(1)} ${(bx + uy * H).toFixed(1)},${(by - ux * H).toFixed(1)}`;
     return `<path class="flow" d="${d}" fill="none" stroke="${color}" stroke-width="${w}" stroke-dasharray="4 3.2" stroke-linecap="butt" data-share="${Math.round((f.v / max) * 100)}"/><polygon class="flowhead" points="${head}" fill="${color}" stroke="${color}" stroke-width=".6" stroke-linejoin="round"/>`;
   };
   let out = "";
-  if (flows.pv) out += path([125, 130], null, [125, 172], "pv", flows.pv) + label(RES_FLOW.pv, flows.pv.txt, 134, 156, "start");
-  // two wires from the pole to the house: import runs towards the house, feed-in towards the pole
-  if (flows.in) out += path(RES_WIRE.in[0].split(" ").map(Number), RES_WIRE.in[1].split(" ").map(Number), RES_WIRE.in[2].split(" ").map(Number), "in", flows.in) + label(RES_FLOW.in, flows.in.txt, 50, 110, "start", 8.5);
-  if (flows.out) out += path(RES_WIRE.out[2].split(" ").map(Number), RES_WIRE.out[1].split(" ").map(Number), RES_WIRE.out[0].split(" ").map(Number), "out", flows.out) + label(RES_FLOW.out, flows.out.txt, 46, 176, "middle", 8.5);
-  // the electric car in the garage: what the wallbox charged, from the house to the car
-  if (flows.ev) out += path([198, 232], null, [164, 232], "ev", flows.ev) + label(RES_FLOW.ev, flows.ev.txt, 125, 201, "middle", 8.5);
+  const W = RES_HUB_WIRE;
+  if (flows.pv) out += path(W.pv[0], W.pv[1], W.pv[2], "pv", flows.pv) + label(RES_FLOW.pv, flows.pv.txt, RES_HUB.x - 10, 150, "end");
+  // the grid comes in underground: import runs along the ground and up into the box, feed-in the other way
+  if (flows.in) out += path(W.in.from, { corners: W.in.corners }, W.in.to, "in", flows.in) + label(RES_FLOW.in, flows.in.txt, 24, 268, "start");
+  if (flows.out) out += path(W.out.from, { corners: W.out.corners }, W.out.to, "out", flows.out) + label(RES_FLOW.out, flows.out.txt, 24, 287, "start");
+  // the electric car in the garage: what the wallbox charged, from the box to the car
+  if (flows.ev) {
+    out += path(W.car.from, { corners: W.car.corners }, W.car.to, "ev", flows.ev);
+    // With a split of the power by source one line for each source (the surplus of the sun first), else the total
+    const parts = flows.ev.parts;
+    if (parts?.length) parts.forEach((p, i) => { out += label(p.color, p.txt, 125 - RES_CAR_SHIFT, 201 - (parts.length - 1 - i) * 9.5, "middle", 8); });
+    else out += label(RES_FLOW.ev, flows.ev.txt, 125 - RES_CAR_SHIFT, 201, "middle", 8.5);
+  }
   if (socs.length && (flows.charge || flows.discharge || flows.units)) {
     const n = Math.min(4, socs.length), { w, gap } = resBatterySize(n), fs = n <= 3 ? 8.5 : 7.5, off = w >= 27 ? 8 : 7;
     for (let i = 0; i < n; i++) {
       const cx = RES_BAT_X + i * (w + gap) + w / 2, u = flows.units?.[i];
       const c = flows.units ? u?.charge : flows.charge, d = flows.units ? u?.discharge : flows.discharge;
-      if (c) out += path([cx - off, 164], null, [cx - off, 192], "charge", c);
-      if (d) out += path([cx + off, 192], null, [cx + off, 164], "discharge", d);
+      // along the lane above the window: the box charges the storage, the storage delivers into the box
+      const B = resBus(n);
+      if (c) out += path([B.down.x, 195], { corners: [[B.down.x, B.down.y], [cx - off, B.down.y]] }, [cx - off, 192], "charge", c);
+      if (d) out += path([cx + off, 192], { corners: [[cx + off, B.up.y], [B.up.x, B.up.y]] }, [B.up.x, 195], "discharge", d);
       if (flows.units) { // every storage with its own values
-        if (c) out += label(RES_FLOW.charge, c.txt, cx, 146, "middle", fs);
-        if (d) out += label(RES_FLOW.discharge, d.txt, cx, c ? 157 : 146, "middle", fs);
+        if (c) out += label(RES_FLOW.charge, c.txt, cx, 138, "middle", fs);
+        if (d) out += label(RES_FLOW.discharge, d.txt, cx, c ? 149 : 138, "middle", fs);
       }
     }
     if (!flows.units) { // the totals of all storages above the group
       const mid = RES_BAT_X + (n * w + (n - 1) * gap) / 2;
-      if (flows.charge) out += label(RES_FLOW.charge, flows.charge.txt, mid, 146, "middle", fs);
-      if (flows.discharge) out += label(RES_FLOW.discharge, flows.discharge.txt, mid, flows.charge ? 157 : 146, "middle", fs);
+      if (flows.charge) out += label(RES_FLOW.charge, flows.charge.txt, mid, 138, "middle", fs);
+      if (flows.discharge) out += label(RES_FLOW.discharge, flows.discharge.txt, mid, flows.charge ? 149 : 138, "middle", fs);
     }
   }
   return out;
@@ -1387,7 +1448,7 @@ const RES_ART = {
   car: `<svg viewBox="0 0 56 32" width="46" height="27" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 22v-5l5-1.5 5-8h20l7 8 8 1.5v5"/><path d="M5 22h46"/><path d="M17 15.5l3-5.5h13l5 5.5z"/><circle cx="16" cy="23" r="3.8" fill="#14171e"/><circle cx="40" cy="23" r="3.8" fill="#14171e"/></svg>`,
   house: `<svg viewBox="0 0 32 32" width="30" height="30" fill="none" stroke="#dfe6f2" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 15 16 5l12 10"/><path d="M7 13v13h18V13"/><path d="M17 12l-4 6h5l-3 6" stroke="#f7b733"/></svg>`,
   pig: `<svg viewBox="0 0 80 62" width="84" height="65" aria-hidden="true"><path d="M10 10l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#f7b733"/><circle cx="38" cy="9" r="7" fill="#f7b733" stroke="#ffd36b" stroke-width="2"/><path d="M38 5v8" stroke="#b9801a" stroke-width="2" stroke-linecap="round"/><g transform="translate(4 0)"><ellipse cx="34" cy="36" rx="25" ry="17" fill="#1f6f4a" stroke="#34d399" stroke-width="2.5"/><path d="M20 22 24 13 31 20" fill="#1f6f4a" stroke="#34d399" stroke-width="2.5" stroke-linejoin="round"/><ellipse cx="57" cy="35" rx="7" ry="6" fill="#2a8a5e" stroke="#34d399" stroke-width="2.5"/><circle cx="54" cy="27" r="1.8" fill="#d7fbea"/><rect x="19" y="48" width="7" height="9" rx="3" fill="#1b5e3f" stroke="#34d399" stroke-width="2"/><rect x="40" y="48" width="7" height="9" rx="3" fill="#1b5e3f" stroke="#34d399" stroke-width="2"/><path d="M9 33c-5-1-6-6-3-8" fill="none" stroke="#34d399" stroke-width="2.5" stroke-linecap="round"/></g></svg>`,
-  hero: (socs = [], flows = null, night = false) => `<svg viewBox="-24 0 ${424 + resExtra(socs)} 290" data-top="${night ? 27 : 12.4}" width="100%" aria-hidden="true"><defs><radialGradient id="resSunGlow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffd36b" stop-opacity=".75"/><stop offset=".45" stop-color="#f7b733" stop-opacity=".22"/><stop offset="1" stop-color="#f7b733" stop-opacity="0"/></radialGradient><linearGradient id="resBeam" gradientUnits="userSpaceOnUse" x1="78" y1="44" x2="200" y2="104"><stop offset="0" stop-color="#ffd36b" stop-opacity=".55"/><stop offset="1" stop-color="#ffd36b" stop-opacity=".05"/></linearGradient><linearGradient id="resCar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7d95c8"/><stop offset="1" stop-color="#455781"/></linearGradient><linearGradient id="resSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34d399" stop-opacity=".0"/><stop offset="1" stop-color="#34d399" stop-opacity=".16"/></linearGradient></defs><ellipse cx="${188 + resExtra(socs) / 2}" cy="266" rx="${210 + resExtra(socs) / 2}" ry="22.5" fill="#1d4a30"/><ellipse cx="${200 + resExtra(socs) / 2}" cy="261" rx="${150 + resExtra(socs) / 2}" ry="12" fill="#2b6a42"/>${resPole()}<rect x="82" y="150" width="228" height="108" fill="#2b3142"/><rect x="82" y="150" width="228" height="8" fill="#232938"/><polygon points="52,156 150,64 318,64 318,156" fill="#131a2a"/><polygon points="52,156 150,64 160,64 66,156" fill="#222c44"/><g class="glowp" transform="translate(150 72) skewX(-38)"><rect x="0" y="0" width="112" height="62" fill="#2866b0"/><path d="M28 0v62M56 0v62M84 0v62M0 20.5h112M0 41h112" stroke="#8fbdf0" stroke-width="2"/></g>${night ? RES_MOON : `<g class="beams"><polygon points="82,50 128,86 160,70" fill="url(#resBeam)"/><polygon points="84,54 150,112 192,86" fill="url(#resBeam)"/><polygon points="86,58 176,124 226,100" fill="url(#resBeam)"/></g><g class="glows"><circle cx="72" cy="44" r="42" fill="url(#resSunGlow)"/><g stroke="#ffd36b" stroke-width="3.2" stroke-linecap="round"><path d="M72 14v8M72 66v8M42 44h8M94 44h8M51 23l5.6 5.6M87.4 59.4 93 65M93 23l-5.6 5.6M56.6 59.4 51 65"/></g><circle cx="72" cy="44" r="15" fill="#ffd36b" stroke="#f7b733" stroke-width="3"/></g>`}<rect x="82" y="182" width="86" height="76" fill="#1c2233"/><rect x="82" y="182" width="86" height="7" fill="#2d3548"/><ellipse cx="125" cy="255" rx="38" ry="4" fill="#080b12" opacity=".7"/><rect x="92.5" y="238" width="13" height="19" rx="5" fill="#2a3144" stroke="#4a5570" stroke-width="1.2"/><rect x="144.5" y="238" width="13" height="19" rx="5" fill="#2a3144" stroke="#4a5570" stroke-width="1.2"/><path d="M96 243v11M99 243v11M102 243v11M148 243v11M151 243v11M154 243v11" stroke="#3d4760" stroke-width="1"/><path d="M98 224C99 214 103 209 106 207H144C147 209 151 214 152 224Z" fill="#5a73a6"/><path d="M103 222C104 215 107 211.5 109.5 210H140.5C143 211.5 146 215 147 222Z" fill="#1d2539"/><path d="M109 220 113 211.5h6l-4.5 8.5z" fill="#fff" opacity=".1"/><rect x="92" y="220" width="66" height="26" rx="8" fill="url(#resCar)"/><rect x="93" y="221" width="64" height="4.5" rx="2.2" fill="#a4b7e0" opacity=".3"/><rect class="glowr" x="96" y="227" width="58" height="3.6" rx="1.8" fill="#ff5a5a"/><rect x="115" y="234" width="20" height="7" rx="1.5" fill="#e8edf5"/><path d="M118 237.5h14" stroke="#9aa6bb" stroke-width="1.4"/><rect x="96" y="243" width="58" height="6" rx="3" fill="#2a3248"/><rect class="glowa" x="198" y="178" width="46" height="44" fill="#ffd87a" stroke="#1b2130" stroke-width="4"/><path d="M221 178v44M198 200h46" stroke="#1b2130" stroke-width="3"/>${socs.length ? resBatteries(socs) : `<rect x="258" y="184" width="30" height="74" fill="#46506a"/><rect x="262" y="190" width="22" height="26" fill="#ffd87a" opacity=".85"/>`}<circle cx="46" cy="252" r="20" fill="#2f7a45"/><circle cx="68" cy="258" r="14" fill="#3d9657"/>${socs.length ? "" : `<circle cx="336" cy="256" r="16" fill="#2f7a45"/><circle cx="352" cy="260" r="11" fill="#3d9657"/>`}${resFlows(flows, socs)}</svg>`,
+  hero: (socs = [], flows = null, night = false) => `<svg viewBox="${RES_VB_X} 0 ${424 + resExtra(socs) + RES_VB_PAD} 290" data-top="${night ? 27 : 12.4}" width="100%" aria-hidden="true"><defs><radialGradient id="resSunGlow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffd36b" stop-opacity=".75"/><stop offset=".45" stop-color="#f7b733" stop-opacity=".22"/><stop offset="1" stop-color="#f7b733" stop-opacity="0"/></radialGradient><linearGradient id="resBeam" gradientUnits="userSpaceOnUse" x1="78" y1="44" x2="200" y2="104"><stop offset="0" stop-color="#ffd36b" stop-opacity=".55"/><stop offset="1" stop-color="#ffd36b" stop-opacity=".05"/></linearGradient><linearGradient id="resCar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7d95c8"/><stop offset="1" stop-color="#455781"/></linearGradient><linearGradient id="resSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34d399" stop-opacity=".0"/><stop offset="1" stop-color="#34d399" stop-opacity=".16"/></linearGradient></defs><ellipse cx="${188 + resExtra(socs) / 2}" cy="266" rx="${210 + resExtra(socs) / 2}" ry="22.5" fill="#1d4a30"/><ellipse cx="${200 + resExtra(socs) / 2}" cy="261" rx="${150 + resExtra(socs) / 2}" ry="12" fill="#2b6a42"/><rect x="82" y="150" width="${228 + RES_HOUSE_D}" height="108" fill="#2b3142"/><rect x="82" y="150" width="${228 + RES_HOUSE_D}" height="8" fill="#232938"/><polygon points="52,156 150,64 ${318 + RES_HOUSE_D},64 ${318 + RES_HOUSE_D},156" fill="#131a2a"/><polygon points="52,156 150,64 160,64 66,156" fill="#222c44"/><g class="glowp" transform="translate(150 72) skewX(-38)"><rect x="0" y="0" width="112" height="62" fill="#2866b0"/><path d="M28 0v62M56 0v62M84 0v62M0 20.5h112M0 41h112" stroke="#8fbdf0" stroke-width="2"/></g>${night ? RES_MOON : `<g class="beams"><polygon points="82,50 128,86 160,70" fill="url(#resBeam)"/><polygon points="84,54 150,112 192,86" fill="url(#resBeam)"/><polygon points="86,58 176,124 226,100" fill="url(#resBeam)"/></g><g class="glows"><circle cx="72" cy="44" r="42" fill="url(#resSunGlow)"/><g stroke="#ffd36b" stroke-width="3.2" stroke-linecap="round"><path d="M72 14v8M72 66v8M42 44h8M94 44h8M51 23l5.6 5.6M87.4 59.4 93 65M93 23l-5.6 5.6M56.6 59.4 51 65"/></g><circle cx="72" cy="44" r="15" fill="#ffd36b" stroke="#f7b733" stroke-width="3"/></g>`}<g class="car" transform="translate(${-RES_CAR_SHIFT} 0)"><ellipse cx="125" cy="255" rx="38" ry="4" fill="#080b12" opacity=".7"/><rect x="92.5" y="238" width="13" height="19" rx="5" fill="#2a3144" stroke="#4a5570" stroke-width="1.2"/><rect x="144.5" y="238" width="13" height="19" rx="5" fill="#2a3144" stroke="#4a5570" stroke-width="1.2"/><path d="M96 243v11M99 243v11M102 243v11M148 243v11M151 243v11M154 243v11" stroke="#3d4760" stroke-width="1"/><path d="M98 224C99 214 103 209 106 207H144C147 209 151 214 152 224Z" fill="#5a73a6"/><path d="M103 222C104 215 107 211.5 109.5 210H140.5C143 211.5 146 215 147 222Z" fill="#1d2539"/><path d="M109 220 113 211.5h6l-4.5 8.5z" fill="#fff" opacity=".1"/><rect x="92" y="220" width="66" height="26" rx="8" fill="url(#resCar)"/><rect x="93" y="221" width="64" height="4.5" rx="2.2" fill="#a4b7e0" opacity=".3"/><rect class="glowr" x="96" y="227" width="58" height="3.6" rx="1.8" fill="#ff5a5a"/><rect x="115" y="234" width="20" height="7" rx="1.5" fill="#e8edf5"/><path d="M118 237.5h14" stroke="#9aa6bb" stroke-width="1.4"/><rect x="96" y="243" width="58" height="6" rx="3" fill="#2a3248"/></g><rect class="glowa" x="198" y="188" width="46" height="42" fill="#ffd87a" stroke="#1b2130" stroke-width="4"/><path d="M221 188v42M198 209h46" stroke="#1b2130" stroke-width="3"/>${socs.length ? resBatteries(socs) : `<rect x="${258 + RES_HOUSE_D}" y="184" width="30" height="74" fill="#46506a"/><rect x="${262 + RES_HOUSE_D}" y="190" width="22" height="26" fill="#ffd87a" opacity=".85"/>`}${socs.length ? "" : ``}<g class="bushes"><circle cx="190" cy="255" r="15" fill="#2f7a45"/><circle cx="210" cy="260" r="11" fill="#3d9657"/></g>${resHub(socs)}${resFlows(flows, socs)}</svg>`,
 };
 
 const SETTINGS_SECTIONS = [
@@ -3260,31 +3321,26 @@ class EnergyAssistantPanel extends HTMLElement {
       const pct = Math.round(((cur - before) / before) * 100);
       return `<div class="eb-label vs${this._vsClass(pct, true)}" style="margin-top:2px;text-transform:none;letter-spacing:0">${esc(this._vsText(pct > 0 ? "▲" : pct < 0 ? "▼" : "•", Math.abs(pct), range, off))}</div>`;
     };
-    // Production: bars per bucket in four colors (by quarter of the period, like the picture of a calculator result)
-    const colors = ["var(--eb-cyan)", "var(--eb-green)", "var(--eb-blue)", "var(--eb-gold)"];
-    const tz = this._tz();
-    const rows = b.rows, n = rows.length;
-    const size = n <= 7 ? 1 : Math.ceil(n / 4); // a week keeps its days, everything else is four bars
-    const groups = [];
-    for (let i = 0; i < n; i += size) {
-      const part = rows.slice(i, i + size), last = Math.min(n, i + size) - 1;
-      const kwh = part.reduce((a, r) => a + (r.solar ?? 0), 0);
-      let label;
-      if (size === 1) label = this._balTick(b.win, i);
-      else if (range === "year") label = `Q${groups.length + 1}`;
-      else if (range === "day") label = `${tzParts(b.win.edges[i], tz).h}–${tzParts(b.win.edges[last + 1], tz).h || 24}`;
-      else label = `${tzParts(b.win.edges[i], tz).d}–${tzParts(b.win.edges[last + 1] - 1, tz).d}`;
-      groups.push({ kwh, label, tip: size === 1 ? this._balRowLabel(b.win, i) : `${label} · ${this._balLabel(b.win)}` });
-    }
-    const top = Math.max(...groups.map((g) => g.kwh), 0.001);
-    const bars = groups.map((g, i) => {
-      const color = colors[i % colors.length];
-      return `<div class="rbar"><div class="rcol"><i style="height:${Math.max(3, Math.round((g.kwh / top) * 100))}%;background:${color}" data-tipj="${esc(JSON.stringify({ t: g.tip, r: [[color, `${num(g.kwh, 1)} kWh`, this._t("bSolar")]] }))}"></i></div><span>${esc(g.label)}</span></div>`;
-    }).join("");
-    // Self-consumption ring (blue = fed in, green = used) with the house in the middle
+    // The self-sufficiency of the period as a dial next to the consumption, on the same place as in the Power tab: green is what
+    // you covered yourself, blue the share from the grid
+    const aut = t.autarky != null ? Math.round(t.autarky) : null;
+    const autarkyDial = aut != null ? this._liveDial([{ value: aut, color: "var(--eb-green)" }, { value: 100 - aut, color: "var(--eb-blue)" }], RES_ART.house, aut, this._t("autarky")) : "";
+    // The consumption of the period and where it came from, as one bar like in the Power tab (kWh): grid, solar used directly,
+    // storage (each storage with its own part when its counters match it)
+    const kwhTxt = (v) => `${num(v, v < 100 ? 1 : 0)} kWh`;
+    const dis = t.dis > 0 ? t.dis : 0;
+    const direct = t.cons != null && t.imp != null ? Math.max(0, t.cons - t.imp - dis) : Math.max(0, (t.solar ?? 0) - (t.exp ?? 0) - (t.chg ?? 0));
+    const shades = ["#4db6ac", "#80cbc4", "#26a69a", "#b2dfdb"];
+    const perStorage = b.units?.length > 1 && b.units.every((u) => u?.dis != null);
+    const storageSrc = perStorage
+      ? b.units.slice(0, 4).map((u, i) => [this._t("stUnit", { n: i + 1 }), u.dis, shades[i]])
+      : [[this._t("storage"), dis, "var(--ea-bout)"]];
+    const sources = [[this._t("grid"), t.imp ?? 0, "var(--eb-grid)"], [this._t("solarDirect"), direct, "var(--eb-solar)"], ...storageSrc];
+    const consumed = t.cons ?? (t.imp ?? 0) + direct + dis;
+    const bars = this._sourceBar(sources, kwhTxt, 0.05);
+    // Self-consumption as a dial next to the self-sufficiency (green = used, purple = fed in)
     const self = t.self != null ? Math.round(t.self) : null;
-    const selfBlock = self != null ? `<div class="resself"><div class="resring">${this._donut([{ value: self, color: "var(--eb-green)" }, { value: 100 - self, color: "var(--ea-feed)" }], "", "")}<span class="mid">${RES_ART.house}</span></div>
-      <div><div class="resbig">${self}<small>%</small></div><div class="reslab2">${esc(this._t("bSelf"))}</div></div></div>` : "";
+    const selfBlock = self != null ? this._liveDial([{ value: self, color: "var(--eb-green)" }, { value: 100 - self, color: "var(--ea-feed)" }], RES_ART.house, self, this._t("bSelf")) : "";
     // Savings (Tariffy): self-used solar energy at the contract price plus the feed-in revenue
     const price = this._price(), feed = this._feedInTariff();
     let savings = "";
@@ -3298,6 +3354,11 @@ class EnergyAssistantPanel extends HTMLElement {
     const cons = this._cfg.ev_consumption;
     const ev = b.ev != null && b.ev > 0.05 ? b.ev : null;
     const km = ev != null && cons > 0 ? (ev / cons) * 100 : null;
+    // While the car charged in the period: under the consumption of the house what the house used itself and what the wallbox took
+    // (the wallbox is part of the consumption of the house); without a charging car there is no extra line
+    const split = ev != null && t.cons != null
+      ? `<div class="resbreak"><span>${esc(this._t("liveHouseOnly"))} <b>${esc(kwhTxt(Math.max(0, t.cons - ev)))}</b></span><span class="wb">${esc(this._t("liveWallbox"))} <b>${esc(kwhTxt(ev))}</b></span></div>`
+      : "";
     const drive = km != null ? `<div class="resdrive"><span class="car">${RES_ART.car}</span><div><div class="resub">${esc(this._t("resDrive"))}</div><div class="resdk"><b>${num(km)}</b> ${esc(this._t("resKmElectric"))}</div></div></div>` : "";
     // The sentence under it all (**x** is bold)
     let foot = "";
@@ -3306,13 +3367,24 @@ class EnergyAssistantPanel extends HTMLElement {
     else if (t.autarky != null) foot = this._t("resFootSelf", { pct: Math.round(t.autarky) });
     const footHtml = esc(foot).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
     return `<div class="reshero" style="--resx:${(424 + resExtra(levels)) / 400}"><div class="resillu" aria-hidden="true"><div class="resghost"></div>${RES_ART.hero(levels, this._resFlows(t, b.units, b.ev))}</div>
-      <div class="eb-card eb-card--glow res"><div class="row"><span class="eb-title">${esc(this._t("resTitle"))}</span>${this._balLoading ? `<span class="eb-label">…</span>` : ""}${drive}</div>
-      <div class="resgrid">
-        <div class="resl"><div class="reslab">${esc(this._t(`resYield_${range}`))}</div>
-          <div class="resnum"><span class="rn">${num(t.solar, t.solar < 100 ? 1 : 0)}<small>kWh</small></span><span class="stackbadge" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>
-          <div class="rbars">${bars}</div></div>
-        <div class="resr">${selfBlock}${savings}</div>
+      <div class="eb-card eb-card--glow res"><div class="row"><span class="eb-title">${esc(this._t(range === "day" && off === 0 ? "resTitleToday" : `resTitle_${range}`))}</span>${this._balLoading ? `<span class="eb-label">…</span>` : ""}${drive}</div>
+      <div class="resgrid${savings ? "" : " solo"}">
+        <div class="resl">
+          <div class="resnum"><div class="pwr"><span class="rn">${num(consumed, consumed < 100 ? 1 : 0)}<small>kWh</small></span>${split}</div><div class="duo">${autarkyDial}${selfBlock}</div></div>
+          <div class="hbars">${bars}</div></div>
+        <div class="resr">${savings}</div>
       </div>${foot ? `<div class="resfoot">${footHtml}</div>` : ""}</div></div>`;
+  }
+
+  /**
+   * The bar of the sources of the consumption, the same in the Power tab (watts) and in the Consumption tab (kWh of the
+   * period): one horizontal bar whose parts are the sources, and a legend of one line below it. `sources` are
+   * [label, value, color]; sources below `min` have no part but stay in the legend.
+   */
+  _sourceBar(sources, fmt, min) {
+    const parts = sources.filter(([, w]) => w >= min);
+    return `<div class="stackh" role="img" aria-label="${esc(parts.map(([l, w]) => `${l} ${fmt(w)}`).join(", "))}">${parts.map(([label, w, color]) => `<i style="flex:${w.toFixed(2)};background:${color}" data-tipj="${esc(JSON.stringify({ t: label, r: [[color, fmt(w), label]] }))}"></i>`).join("")}</div>
+      <div class="stackleg${sources.length > 3 ? " many" : ""}">${sources.map(([label, w, color]) => `<span><b style="background:${color}"></b>${esc(label)} <em>${esc(fmt(w))}</em></span>`).join("")}</div>`;
   }
 
   /**
@@ -3395,6 +3467,19 @@ class EnergyAssistantPanel extends HTMLElement {
     for (const [key, w] of [["pv", cur.solar], ["in", cur.gridIn], ["out", cur.gridOut], ["charge", cur.charge], ["discharge", cur.discharge], ["ev", ev]]) {
       if (on(w)) flows[key] = { txt: kw(w), v: w };
     }
+    // What the car takes, by source: the surplus of the sun first (production minus what the rest of the house uses), the
+    // rest from the grid (the storage does not feed the car). The arrow has the color of the biggest source. Without a
+    // production sensor no split.
+    if (flows.ev && cur.solar != null && cur.house != null) {
+      const pv = Math.min(ev, Math.max(0, cur.solar - Math.max(0, cur.house - ev)));
+      const parts = [["evSrcPv", pv, RES_FLOW.pv], ["evSrcGrid", ev - pv, RES_FLOW.in]]
+        .filter(([, w]) => w >= PIC_FLOW_W)
+        .map(([k, w, color]) => ({ w, color, txt: `${this._t(k)} ${kw(w)}` }));
+      if (parts.length) {
+        flows.ev.parts = parts;
+        flows.ev.color = parts.reduce((a, b) => (b.w > a.w ? b : a)).color;
+      }
+    }
     const levels = this._storageLevels();
     // Where the power comes from: four bars, in the colors of the flows
     // With several storages whose sensors match them, each storage has its own part (its discharge power) in shades of teal
@@ -3408,30 +3493,36 @@ class EnergyAssistantPanel extends HTMLElement {
       : [[this._t("storage"), cur.discharge, "var(--ea-bout)"]];
     const sources = [[this._t("grid"), cur.gridIn, "var(--eb-grid)"], [this._t("solarDirect"), cur.direct, "var(--eb-solar)"], ...storageSources].filter(([, w]) => w != null && Number.isFinite(w));
     // One bar for all sources, in the colors of the picture (solar, from storage = teal like everywhere else, grid): the width of each part is its share of the consumption
-    const parts = sources.filter(([, w]) => w >= PIC_FLOW_W);
-    const bars = `<div class="stackh" role="img" aria-label="${esc(parts.map(([l, w]) => `${l} ${kw(w)}`).join(", "))}">${parts.map(([label, w, color]) => `<i style="flex:${w.toFixed(2)};background:${color}" data-tipj="${esc(JSON.stringify({ t: label, r: [[color, kw(w), label]] }))}"></i>`).join("")}</div>
-      <div class="stackleg${sources.length > 3 ? " many" : ""}">${sources.map(([label, w, color]) => `<span><b style="background:${color}"></b>${esc(label)} <em>${esc(kw(w))}</em></span>`).join("")}</div>`;
+    const bars = this._sourceBar(sources, kw, PIC_FLOW_W);
     const battery = this._liveBattery(cur);
+    // While a car charges: under the power of the house what the house uses itself and what the wallbox takes (the wallbox
+    // is part of the house power); without a charging car there is no extra line
+    const split = ev != null && cur.house != null
+      ? `<div class="resbreak"><span>${esc(this._t("liveHouseOnly"))} <b>${esc(kw(Math.max(0, cur.house - ev)))}</b></span><span class="wb">${esc(this._t("liveWallbox"))} <b>${esc(kw(ev))}</b></span></div>`
+      : "";
     const [val, unit] = fmtPower(cur.house);
     const autarky = cur.autarky != null ? Math.round(cur.autarky) : null;
     // The self-sufficiency as a dial: green is what you cover yourself, blue the share from the grid
     const ring = autarky != null ? this._liveDial([{ value: autarky, color: "var(--eb-green)" }, { value: 100 - autarky, color: "var(--eb-blue)" }], RES_ART.house, autarky, this._t("autarky")) : "";
-    // What the sun saved today (Tariffy): the self-used solar energy at the price plus the feed-in revenue, in kWh and money;
-    // until the statistics of today are loaded what it saves per hour right now
+    // What the sun saves (Tariffy), two blocks that are always both there: what it saves per hour right now, and below it
+    // what it saved today (in money and kWh, from the statistics of today; 0 until they are loaded)
     const price = this._price(), feed = this._feedInTariff();
     let savings = "";
-    const day = this._today?.totals;
-    if (price && day?.solar != null) {
-      const saved = this._savedBy(day, price.value, feed);
-      const [n, sym] = this._money(saved.money, price.currency, 2);
+    if (price) {
+      const day = this._today?.totals;
+      const eta = this._roundtrip();
+      const gain = price.value - (feed ?? 0);
+      const perHour = ((cur.direct || 0) / 1000) * gain + ((cur.discharge || 0) / 1000) * (price.value - (feed ?? 0) / (eta ?? 1));
+      const [hn, sym] = this._money(Math.max(0, perHour), price.currency, 2);
+      // Until the statistics of today are loaded (or without a production counter) it is 0
+      const saved = day?.solar != null ? this._savedBy(day, price.value, feed) : { money: 0, kwh: 0 };
+      const [n] = this._money(saved.money, price.currency, 2);
       const kwhTxt = saved.kwh.toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-      savings = `<div class="ressave" title="${esc(this._t("resSavingTip"))}"><div><div class="reslab">${esc(this._t("resCost"))}</div><div class="resub">${esc(this._t("resSaving"))} ${esc(this._t("resToday"))}</div>
-        <div class="resbig">${n} ${esc(sym)} <span class="resper">${esc(kwhTxt)} kWh</span></div></div><span class="pig">${RES_ART.pig}</span></div>`;
-    } else if (price && cur.solar != null) {
-      const perHour = ((cur.direct || 0) / 1000) * (price.value - (feed ?? 0)) + ((cur.discharge || 0) / 1000) * (price.value - (feed ?? 0) / (this._roundtrip() ?? 1));
-      const [n, sym] = this._money(Math.max(0, perHour), price.currency, 2);
-      savings = `<div class="ressave"><div><div class="reslab">${esc(this._t("resCost"))}</div><div class="resub">${esc(this._t("resSaving"))}</div>
-        <div class="resbig">${n} ${esc(sym)} <span class="resper">${esc(this._t("resPerHour"))}</span></div></div><span class="pig">${RES_ART.pig}</span></div>`;
+      const today = `<div class="resbig">${n} ${esc(sym)} <span class="resper">${esc(kwhTxt)} kWh</span></div>`;
+      savings = `<div class="ressave" title="${esc(this._t("resSavingTip"))}"><div><div class="reslab">${esc(this._t("resCost"))}</div>
+        <div class="resub">${esc(this._t("resSaving"))} ${esc(this._t("resPerHour"))}</div>
+        <div class="resbig">${hn} ${esc(sym)}</div>
+        <div class="resub resub2">${esc(this._t("resSaving"))} ${esc(this._t("resToday"))}</div>${today}</div></div>`;
     }
     let foot = "";
     if (this._today?.autarky != null) foot = this._t("liveFootToday", { pct: Math.round(this._today.autarky) });
@@ -3441,7 +3532,7 @@ class EnergyAssistantPanel extends HTMLElement {
       <div class="eb-card eb-card--glow res"><div class="row"><span class="eb-title">${esc(this._t("liveTitle"))}</span></div>
       <div class="resgrid${battery ? " three" : ""}">
         <div class="resl">
-          <div class="resnum"><span class="rn">${val}<small>${unit}</small></span>${ring}</div>
+          <div class="resnum"><div class="pwr"><span class="rn">${val}<small>${unit}</small></span>${split}</div>${ring}</div>
           <div class="hbars">${bars}</div></div>
         ${battery}<div class="resr">${savings}</div>
       </div>${foot ? `<div class="resfoot">${footHtml}</div>` : ""}</div></div>`;
@@ -5787,6 +5878,9 @@ class EnergyAssistantPanel extends HTMLElement {
   _fitPicture() {
     const heroes = this.shadowRoot?.querySelectorAll?.(".reshero");
     const tabsTop = this.shadowRoot?.querySelector?.(".tabs")?.getBoundingClientRect().top;
+    const content = this.shadowRoot?.getElementById?.("content");
+    // The period picker of the Consumption tab stands over the card, not over the picture: it starts where the card starts
+    content?.style.removeProperty("--pickl");
     if (!heroes || tabsTop == null) return;
     for (const hero of heroes) {
       const svg = hero.querySelector(".resillu svg");
@@ -5798,13 +5892,16 @@ class EnergyAssistantPanel extends HTMLElement {
       // The height of the picture that puts its top on the top of the tab bar. The picture is as wide as its column plus the
       // 24 % of it (less 30 px) that reaches into the card: the grass goes under the edge of the card, the house ends a little
       // before it, so the border of the card stays visible. It is as high as its drawing allows. The card beside it keeps a minimum width, so the picture gives way when needed.
-      const height = (cardBox.top - pad - tabsTop + cardBox.height + 8) / (1 - frac);
+      // The picture is as big as next to the card of the Power tab (the card there stands 80 px below the tab bar), also when
+      // something else (the period picker) stands above the card.
+      const height = (Math.min(cardBox.top - pad - tabsTop, 80) + cardBox.height + 8) / (1 - frac);
       const ratio = (svg.viewBox?.baseVal?.width || 424) / 290;
       const resx = parseFloat(hero.style.getPropertyValue("--resx")) || 1;
       const room = hero.clientWidth - 880;
       const pic = Math.max(240, Math.min((height * ratio + 30) / 1.24, room)) / resx;
       const cur = parseFloat(hero.style.getPropertyValue("--pic")) || 0;
       if (Math.abs(pic - cur) >= 2) hero.style.setProperty("--pic", `${pic.toFixed(1)}px`);
+      if (content && getComputedStyle(hero.querySelector(".resillu")).display !== "none") content.style.setProperty("--pickl", `${(pic * resx).toFixed(1)}px`);
       // Where the size was limited: keep the drawing below the top of the page
       const box = svg.getBoundingClientRect();
       const sunTop = box.top + box.height * frac;
