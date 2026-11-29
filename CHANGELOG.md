@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.43.0] - 2026-11-29
+
 ### Changed
 
 - **New design of the balance card:** instead of eight plain tiles the card *Balance* has rows (a dot in the color of the flow, the name, the energy in kWh and the change to the period before as a small colored chip with the full sentence in its tooltip: production, consumption, grid import, feed-in, to and from the storage) and the two shares, self-sufficiency and self-consumption, as dials like on the cards above, each with its change below. The card stands on the left half of the width and the chart *Energy per period* on the right half (one under the other on a narrow screen); the rows stand in two columns, read from the top left to the bottom right (consumption, production / grid import, feed-in / to the battery, from the battery), the two dials centered in a row below them, so the card is only as high as its content.
@@ -620,7 +622,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - GitHub workflows: CI (Hassfest, HACS validation, Ruff, pytest, Node tests), changelog check,
   automatic tag and release on merge when the version in `manifest.json` is new, Dependabot.
 
-[Unreleased]: https://github.com/weskona/energy_assistant/compare/v0.42.0...HEAD
+[Unreleased]: https://github.com/weskona/energy_assistant/compare/v0.43.0...HEAD
+[0.43.0]: https://github.com/weskona/energy_assistant/compare/v0.42.0...v0.43.0
 [0.42.0]: https://github.com/weskona/energy_assistant/compare/v0.41.0...v0.42.0
 [0.41.0]: https://github.com/weskona/energy_assistant/compare/v0.40.2...v0.41.0
 [0.40.2]: https://github.com/weskona/energy_assistant/compare/v0.40.1...v0.40.2
