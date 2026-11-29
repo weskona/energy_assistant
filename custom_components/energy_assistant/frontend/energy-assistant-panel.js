@@ -107,6 +107,7 @@ const STYLE = `
 .resgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-top:20px}
 .resl{padding-right:28px;border-right:1px solid var(--eb-line)}
 .resgrid{align-items:start}
+.resgrid:not(.three){grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}
 .resgrid.three{grid-template-columns:360px 270px minmax(0,1fr)}
 .resself.live{padding-bottom:0;gap:12px}
 .resself.live .resring,.resself.live .resring .donut{width:72px;height:72px}
@@ -159,6 +160,8 @@ const STYLE = `
 .resgrid.three .ressave .resub2{margin-top:10px}
 .resself{display:flex;align-items:center;gap:16px;padding-bottom:8px}
 .resnum .resself{margin-left:auto;padding-bottom:0;font-size:16px}
+.resnum .duo{display:flex;gap:22px;margin-left:auto}
+.resnum .duo .resself{margin-left:0}
 .pwr{display:flex;flex-direction:column;flex:none}
 .resbreak{display:flex;gap:12px;margin-top:2px;font-size:13px;font-weight:500;line-height:1.3;color:var(--eb-dim);white-space:nowrap}
 .resbreak b{color:var(--eb-text);font-weight:700}
@@ -3334,10 +3337,9 @@ class EnergyAssistantPanel extends HTMLElement {
     const sources = [[this._t("grid"), t.imp ?? 0, "var(--eb-grid)"], [this._t("solarDirect"), direct, "var(--eb-solar)"], ...storageSrc];
     const consumed = t.cons ?? (t.imp ?? 0) + direct + dis;
     const bars = this._sourceBar(sources, kwhTxt, 0.05);
-    // Self-consumption ring (blue = fed in, green = used) with the house in the middle
+    // Self-consumption as a dial next to the self-sufficiency (green = used, purple = fed in)
     const self = t.self != null ? Math.round(t.self) : null;
-    const selfBlock = self != null ? `<div class="resself"><div class="resring">${this._donut([{ value: self, color: "var(--eb-green)" }, { value: 100 - self, color: "var(--ea-feed)" }], "", "")}<span class="mid">${RES_ART.house}</span></div>
-      <div><div class="resbig">${self}<small>%</small></div><div class="reslab2">${esc(this._t("bSelf"))}</div></div></div>` : "";
+    const selfBlock = self != null ? this._liveDial([{ value: self, color: "var(--eb-green)" }, { value: 100 - self, color: "var(--ea-feed)" }], RES_ART.house, self, this._t("bSelf")) : "";
     // Savings (Tariffy): self-used solar energy at the contract price plus the feed-in revenue
     const price = this._price(), feed = this._feedInTariff();
     let savings = "";
@@ -3367,9 +3369,9 @@ class EnergyAssistantPanel extends HTMLElement {
       <div class="eb-card eb-card--glow res"><div class="row"><span class="eb-title">${esc(this._t(range === "day" && off === 0 ? "resTitleToday" : `resTitle_${range}`))}</span>${this._balLoading ? `<span class="eb-label">…</span>` : ""}${drive}</div>
       <div class="resgrid">
         <div class="resl">
-          <div class="resnum"><div class="pwr"><span class="rn">${num(consumed, consumed < 100 ? 1 : 0)}<small>kWh</small></span>${split}</div>${autarkyDial}</div>
+          <div class="resnum"><div class="pwr"><span class="rn">${num(consumed, consumed < 100 ? 1 : 0)}<small>kWh</small></span>${split}</div><div class="duo">${autarkyDial}${selfBlock}</div></div>
           <div class="hbars">${bars}</div></div>
-        <div class="resr">${selfBlock}${savings}</div>
+        <div class="resr">${savings}</div>
       </div>${foot ? `<div class="resfoot">${footHtml}</div>` : ""}</div></div>`;
   }
 

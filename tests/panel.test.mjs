@@ -4765,9 +4765,12 @@ test("results: the consumption of the period and its sources as one bar, the sel
   const num = html.slice(html.indexOf('class="resnum"'), html.indexOf('class="hbars"'));
   assert.match(num, /class="resself live"/);
   assert.match(num, /<div class="reslab2">Self-sufficiency<\/div><div class="resbig">78<small>%<\/small><\/div>/);
+  // and the self-consumption (77 %) right beside it, in the same style
+  assert.match(num, /class="duo"[\s\S]*Self-sufficiency[\s\S]*<div class="reslab2">[^<]*<\/div><div class="resbig">77<small>%<\/small><\/div>/);
+  assert.equal((num.match(/class="resself live"/g) || []).length, 2);
+  assert.doesNotMatch(html.slice(html.indexOf('class="resr"')), /class="resself/); // the right column has the savings only
   assert.doesNotMatch(html, /class="resbreak"/); // no wallbox line without a charging car
   assert.match(html, /class="donut"/); // the self-consumption ring with the house in the middle
-  assert.match(html, /<div class="resbig">77<small>%/);
   assert.match(html, /class="resillu"/); // the illustration beside the card
   // consumption 27, import 6, discharge 1: 20 kWh direct and 1 kWh from the storage, each saves 0.30 - 0.08 = 0.22: 4.62 EUR, in whole euros
   assert.match(html, /Electricity cost<\/div><div class="resub">Savings<\/div>\s*<div class="resbig">5 € <span class="resper">per week/);
