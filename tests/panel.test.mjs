@@ -5724,6 +5724,3 @@ test("tabs: the card of the Power tab stands as low as the one of the Consumptio
   const html = livePanel({}, { h: st(1400), pv: st(900) })._renderHouse();
   assert.ok(html.indexOf('class="pickspacer fullrow"') > -1 && html.indexOf('class="pickspacer fullrow"') < html.indexOf('class="reshero'));
 });
-  none._ready = true;
-  assert.doesNotMatch(none._renderHouse().replace(/<div class="eb-card">[\s\S]*$/, ""), /pickspacer/);
-});
