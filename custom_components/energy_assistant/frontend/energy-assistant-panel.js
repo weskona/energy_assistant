@@ -143,11 +143,6 @@ const STYLE = `
 .resnum{display:flex;align-items:flex-start;gap:10px;font-size:56px;font-weight:800;line-height:1.05;color:var(--eb-text);margin-top:8px}
 .resnum small{font-size:20px;font-weight:600;color:var(--eb-muted)}
 .rn{display:flex;align-items:baseline;gap:8px;min-width:0}
-.stackbadge{display:flex;flex-direction:column;gap:4px;margin-left:auto;align-self:flex-start;margin-top:4px}
-.stackbadge i{display:block;height:7px;width:38px;border-radius:3px;background:var(--eb-green);box-shadow:0 0 8px rgba(52,211,153,.5)}
-.stackbadge i:nth-child(2){background:var(--eb-blue);width:30px;box-shadow:0 0 8px rgba(96,165,250,.5)}
-.stackbadge i:nth-child(3){background:var(--eb-solar);width:34px;box-shadow:0 0 8px rgba(255,152,0,.5)}
-.stackbadge i:nth-child(4){background:var(--eb-cyan);width:24px;box-shadow:0 0 8px rgba(56,189,248,.5)}
 .hbars{margin-top:22px}
 .stackh{display:flex;gap:3px;height:10px;border-radius:5px;background:var(--eb-line);overflow:hidden}
 .stackh i{display:block;min-width:4px}
@@ -156,12 +151,6 @@ const STYLE = `
 .stackleg b{width:10px;height:10px;border-radius:3px}
 .stackleg.many{flex-wrap:wrap}
 .stackleg em{font-style:normal;font-weight:700;color:var(--eb-text)}
-.rbars{display:flex;gap:14px;margin-top:10px}
-.rbar{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px}
-.rcol{width:100%;height:34px;display:flex;align-items:flex-end;border-bottom:1px solid var(--eb-line)}
-.rcol i{display:block;width:100%;border-radius:8px 8px 0 0;opacity:.92;box-shadow:0 0 16px -2px rgba(255,255,255,.25)}
-.rcol i:hover{opacity:1}
-.rbar span{font-size:12px;color:var(--eb-dim);white-space:nowrap}
 .resbig{font-size:36px;font-weight:800;line-height:1.1;color:var(--eb-text)}
 .resbig small{font-size:18px;font-weight:700;margin-left:3px;color:var(--eb-muted)}
 .reslab2{font-size:16px;color:var(--eb-muted);margin-top:2px}
@@ -428,13 +417,13 @@ const STRINGS = {
     resToday: "today",
     liveFootSelf: "Right now you cover **{pct} %** of your electricity needs yourself.",
     liveFootToday: "You have covered **{pct} %** of your electricity needs with solar today.",
-    resTitle: "Your results",
+    resTitleToday: "Consumption today",
+    resTitle_day: "Consumption of the day",
+    resTitle_week: "Consumption of the week",
+    resTitle_month: "Consumption of the month",
+    resTitle_year: "Consumption of the year",
     resCost: "Electricity cost",
     resSaving: "Savings",
-    resYield_day: "Daily yield",
-    resYield_week: "Weekly yield",
-    resYield_month: "Monthly yield",
-    resYield_year: "Annual yield",
     resPer_day: "per day",
     resPer_week: "per week",
     resPer_month: "per month",
@@ -841,13 +830,13 @@ const STRINGS = {
     resToday: "heute",
     liveFootSelf: "Gerade decken Sie **{pct} %** Ihres Strombedarfs selbst.",
     liveFootToday: "Du hast heute **{pct} %** deines Strombedarfs durch PV gedeckt.",
-    resTitle: "Ihre Ergebnisse",
+    resTitleToday: "Verbrauch heute",
+    resTitle_day: "Verbrauch des Tages",
+    resTitle_week: "Verbrauch der Woche",
+    resTitle_month: "Verbrauch des Monats",
+    resTitle_year: "Verbrauch des Jahres",
     resCost: "Stromkosten",
     resSaving: "Einsparung",
-    resYield_day: "Tagesertrag",
-    resYield_week: "Wochenertrag",
-    resYield_month: "Monatsertrag",
-    resYield_year: "Jahresertrag",
     resPer_day: "am Tag",
     resPer_week: "pro Woche",
     resPer_month: "pro Monat",
@@ -3328,27 +3317,19 @@ class EnergyAssistantPanel extends HTMLElement {
       const pct = Math.round(((cur - before) / before) * 100);
       return `<div class="eb-label vs${this._vsClass(pct, true)}" style="margin-top:2px;text-transform:none;letter-spacing:0">${esc(this._vsText(pct > 0 ? "▲" : pct < 0 ? "▼" : "•", Math.abs(pct), range, off))}</div>`;
     };
-    // Production: bars per bucket in four colors (by quarter of the period, like the picture of a calculator result)
-    const colors = ["var(--eb-cyan)", "var(--eb-green)", "var(--eb-blue)", "var(--eb-gold)"];
-    const tz = this._tz();
-    const rows = b.rows, n = rows.length;
-    const size = n <= 7 ? 1 : Math.ceil(n / 4); // a week keeps its days, everything else is four bars
-    const groups = [];
-    for (let i = 0; i < n; i += size) {
-      const part = rows.slice(i, i + size), last = Math.min(n, i + size) - 1;
-      const kwh = part.reduce((a, r) => a + (r.solar ?? 0), 0);
-      let label;
-      if (size === 1) label = this._balTick(b.win, i);
-      else if (range === "year") label = `Q${groups.length + 1}`;
-      else if (range === "day") label = `${tzParts(b.win.edges[i], tz).h}–${tzParts(b.win.edges[last + 1], tz).h || 24}`;
-      else label = `${tzParts(b.win.edges[i], tz).d}–${tzParts(b.win.edges[last + 1] - 1, tz).d}`;
-      groups.push({ kwh, label, tip: size === 1 ? this._balRowLabel(b.win, i) : `${label} · ${this._balLabel(b.win)}` });
-    }
-    const top = Math.max(...groups.map((g) => g.kwh), 0.001);
-    const bars = groups.map((g, i) => {
-      const color = colors[i % colors.length];
-      return `<div class="rbar"><div class="rcol"><i style="height:${Math.max(3, Math.round((g.kwh / top) * 100))}%;background:${color}" data-tipj="${esc(JSON.stringify({ t: g.tip, r: [[color, `${num(g.kwh, 1)} kWh`, this._t("bSolar")]] }))}"></i></div><span>${esc(g.label)}</span></div>`;
-    }).join("");
+    // The consumption of the period and where it came from, as one bar like in the Power tab (kWh): grid, solar used directly,
+    // storage (each storage with its own part when its counters match it)
+    const kwhTxt = (v) => `${num(v, v < 100 ? 1 : 0)} kWh`;
+    const dis = t.dis > 0 ? t.dis : 0;
+    const direct = t.cons != null && t.imp != null ? Math.max(0, t.cons - t.imp - dis) : Math.max(0, (t.solar ?? 0) - (t.exp ?? 0) - (t.chg ?? 0));
+    const shades = ["#4db6ac", "#80cbc4", "#26a69a", "#b2dfdb"];
+    const perStorage = b.units?.length > 1 && b.units.every((u) => u?.dis != null);
+    const storageSrc = perStorage
+      ? b.units.slice(0, 4).map((u, i) => [this._t("stUnit", { n: i + 1 }), u.dis, shades[i]])
+      : [[this._t("storage"), dis, "var(--ea-bout)"]];
+    const sources = [[this._t("grid"), t.imp ?? 0, "var(--eb-grid)"], [this._t("solarDirect"), direct, "var(--eb-solar)"], ...storageSrc];
+    const consumed = t.cons ?? (t.imp ?? 0) + direct + dis;
+    const bars = this._sourceBar(sources, kwhTxt, 0.05);
     // Self-consumption ring (blue = fed in, green = used) with the house in the middle
     const self = t.self != null ? Math.round(t.self) : null;
     const selfBlock = self != null ? `<div class="resself"><div class="resring">${this._donut([{ value: self, color: "var(--eb-green)" }, { value: 100 - self, color: "var(--ea-feed)" }], "", "")}<span class="mid">${RES_ART.house}</span></div>
@@ -3366,6 +3347,11 @@ class EnergyAssistantPanel extends HTMLElement {
     const cons = this._cfg.ev_consumption;
     const ev = b.ev != null && b.ev > 0.05 ? b.ev : null;
     const km = ev != null && cons > 0 ? (ev / cons) * 100 : null;
+    // While the car charged in the period: under the consumption of the house what the house used itself and what the wallbox took
+    // (the wallbox is part of the consumption of the house); without a charging car there is no extra line
+    const split = ev != null && t.cons != null
+      ? `<div class="resbreak"><span>${esc(this._t("liveHouseOnly"))} <b>${esc(kwhTxt(Math.max(0, t.cons - ev)))}</b></span><span class="wb">${esc(this._t("liveWallbox"))} <b>${esc(kwhTxt(ev))}</b></span></div>`
+      : "";
     const drive = km != null ? `<div class="resdrive"><span class="car">${RES_ART.car}</span><div><div class="resub">${esc(this._t("resDrive"))}</div><div class="resdk"><b>${num(km)}</b> ${esc(this._t("resKmElectric"))}</div></div></div>` : "";
     // The sentence under it all (**x** is bold)
     let foot = "";
@@ -3374,13 +3360,24 @@ class EnergyAssistantPanel extends HTMLElement {
     else if (t.autarky != null) foot = this._t("resFootSelf", { pct: Math.round(t.autarky) });
     const footHtml = esc(foot).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
     return `<div class="reshero" style="--resx:${(424 + resExtra(levels)) / 400}"><div class="resillu" aria-hidden="true"><div class="resghost"></div>${RES_ART.hero(levels, this._resFlows(t, b.units, b.ev))}</div>
-      <div class="eb-card eb-card--glow res"><div class="row"><span class="eb-title">${esc(this._t("resTitle"))}</span>${this._balLoading ? `<span class="eb-label">…</span>` : ""}${drive}</div>
+      <div class="eb-card eb-card--glow res"><div class="row"><span class="eb-title">${esc(this._t(range === "day" && off === 0 ? "resTitleToday" : `resTitle_${range}`))}</span>${this._balLoading ? `<span class="eb-label">…</span>` : ""}${drive}</div>
       <div class="resgrid">
-        <div class="resl"><div class="reslab">${esc(this._t(`resYield_${range}`))}</div>
-          <div class="resnum"><span class="rn">${num(t.solar, t.solar < 100 ? 1 : 0)}<small>kWh</small></span><span class="stackbadge" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>
-          <div class="rbars">${bars}</div></div>
+        <div class="resl">
+          <div class="resnum"><div class="pwr"><span class="rn">${num(consumed, consumed < 100 ? 1 : 0)}<small>kWh</small></span>${split}</div></div>
+          <div class="hbars">${bars}</div></div>
         <div class="resr">${selfBlock}${savings}</div>
       </div>${foot ? `<div class="resfoot">${footHtml}</div>` : ""}</div></div>`;
+  }
+
+  /**
+   * The bar of the sources of the consumption, the same in the Power tab (watts) and in the Consumption tab (kWh of the
+   * period): one horizontal bar whose parts are the sources, and a legend of one line below it. `sources` are
+   * [label, value, color]; sources below `min` have no part but stay in the legend.
+   */
+  _sourceBar(sources, fmt, min) {
+    const parts = sources.filter(([, w]) => w >= min);
+    return `<div class="stackh" role="img" aria-label="${esc(parts.map(([l, w]) => `${l} ${fmt(w)}`).join(", "))}">${parts.map(([label, w, color]) => `<i style="flex:${w.toFixed(2)};background:${color}" data-tipj="${esc(JSON.stringify({ t: label, r: [[color, fmt(w), label]] }))}"></i>`).join("")}</div>
+      <div class="stackleg${sources.length > 3 ? " many" : ""}">${sources.map(([label, w, color]) => `<span><b style="background:${color}"></b>${esc(label)} <em>${esc(fmt(w))}</em></span>`).join("")}</div>`;
   }
 
   /**
@@ -3489,9 +3486,7 @@ class EnergyAssistantPanel extends HTMLElement {
       : [[this._t("storage"), cur.discharge, "var(--ea-bout)"]];
     const sources = [[this._t("grid"), cur.gridIn, "var(--eb-grid)"], [this._t("solarDirect"), cur.direct, "var(--eb-solar)"], ...storageSources].filter(([, w]) => w != null && Number.isFinite(w));
     // One bar for all sources, in the colors of the picture (solar, from storage = teal like everywhere else, grid): the width of each part is its share of the consumption
-    const parts = sources.filter(([, w]) => w >= PIC_FLOW_W);
-    const bars = `<div class="stackh" role="img" aria-label="${esc(parts.map(([l, w]) => `${l} ${kw(w)}`).join(", "))}">${parts.map(([label, w, color]) => `<i style="flex:${w.toFixed(2)};background:${color}" data-tipj="${esc(JSON.stringify({ t: label, r: [[color, kw(w), label]] }))}"></i>`).join("")}</div>
-      <div class="stackleg${sources.length > 3 ? " many" : ""}">${sources.map(([label, w, color]) => `<span><b style="background:${color}"></b>${esc(label)} <em>${esc(kw(w))}</em></span>`).join("")}</div>`;
+    const bars = this._sourceBar(sources, kw, PIC_FLOW_W);
     const battery = this._liveBattery(cur);
     // While a car charges: under the power of the house what the house uses itself and what the wallbox takes (the wallbox
     // is part of the house power); without a charging car there is no extra line

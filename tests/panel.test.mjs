@@ -4747,18 +4747,24 @@ function resultsPanel(extraCfg = {}, int = {}) {
   return p;
 }
 
-test("results: production, self-consumption ring and the savings with Tariffy", () => {
+test("results: the consumption of the period and its sources as one bar, the self-consumption ring and the savings with Tariffy", () => {
   const p = resultsPanel({}, { tariffy: { price: "sensor.t_preis", feed_in: "sensor.t_feed" } });
   const html = p._renderResults();
-  assert.match(html, /<span class="eb-title">Your results<\/span>/);
-  assert.match(html, /<div class="reslab">Weekly yield<\/div>\s*<div class="resnum"><span class="rn">30\.0<small>kWh/);
+  assert.match(html, /<span class="eb-title">Consumption of the week<\/span>/);
+  assert.doesNotMatch(html, /yield|Your results/i); // no caption of the production any more
+  // the big number is the consumption of the house: 27 kWh (production 30 + import 6 + discharge 1 - export 7 - charge 3)
+  assert.match(html, /<div class="resnum"><div class="pwr"><span class="rn">27\.0<small>kWh/);
+  // under it one bar with the sources like in the Power tab: grid 6, solar direct 20, storage 1
+  assert.match(html, /<div class="stackh"/);
+  assert.match(html, /Grid <em>6\.0 kWh<\/em>/);
+  assert.match(html, /Solar direct <em>20\.0 kWh<\/em>/);
+  assert.match(html, /Storage <em>1\.0 kWh<\/em>/);
+  assert.ok(html.indexOf("Grid <em>") < html.indexOf("Solar direct <em>") && html.indexOf("Solar direct <em>") < html.indexOf("Storage <em>"));
+  assert.doesNotMatch(html, /class="rbars"|class="rbar"/); // the column bars are gone
+  assert.doesNotMatch(html, /class="resbreak"/); // no wallbox line without a charging car
   assert.match(html, /class="donut"/); // the self-consumption ring with the house in the middle
   assert.match(html, /<div class="resbig">77<small>%/);
   assert.match(html, /class="resillu"/); // the illustration beside the card
-  // the bars come in the four colors of the picture, a week keeps its seven days, each with its label
-  assert.match(html, /class="rbars"/);
-  assert.match(html, /background:var\(--eb-cyan\)/);
-  assert.equal((html.match(/class="rbar"/g) || []).length, 7);
   // consumption 27, import 6, discharge 1: 20 kWh direct and 1 kWh from the storage, each saves 0.30 - 0.08 = 0.22: 4.62 EUR, in whole euros
   assert.match(html, /Electricity cost<\/div><div class="resub">Savings<\/div>\s*<div class="resbig">5 € <span class="resper">per week/);
   // no electric car: the sentence is about the self-sufficiency, with the figure in bold
@@ -4769,11 +4775,11 @@ test("results: no savings without a price, the card also on a day without sun an
   const p = resultsPanel();
   assert.doesNotMatch(p._renderResults(), /Savings/);
   p._bal.totals.solar = 0; // a day without sun: the card is still there (a production counter is set up)
-  assert.match(p._renderResults(), /<div class="resnum"><span class="rn">0[.,]0<small>kWh/);
+  assert.match(p._renderResults(), /<div class="resnum"><div class="pwr"><span class="rn">27[.,]0<small>kWh/);
   const noPv = resultsPanel();
   noPv._config = { ...noPv._config, energy_solar: [] }; // no production counter and no production: the card is still there
   noPv._bal.totals.solar = null;
-  assert.match(noPv._renderResults(), /<div class="resnum"><span class="rn">0[.,]0<small>kWh/);
+  assert.match(noPv._renderResults(), /<div class="resnum"><div class="pwr"><span class="rn">27[.,]0<small>kWh/);
   const failed = resultsPanel();
   failed._bal.failed = true; // only a failed request leaves it out
   assert.equal(failed._renderResults(), "");
@@ -4810,22 +4816,30 @@ test("results: the energy of the wallboxes comes from the statistics with the ba
   assert.equal(p._bal.ev, null);
 });
 
-test("results: other periods are shown as four bars (quarters, weeks of the month, parts of the day)", () => {
-  const four = (range, n) => {
+test("results: the title names the period, today says today, and the wallbox line shows house and wallbox while the car charged", () => {
+  const titleOf = (range, off) => {
     const p = resultsPanel();
     p._usRange = range;
-    p._usOff = 0;
-    const win = p._balWindow(range, 0);
-    assert.equal(win.edges.length - 1 >= n - 1, true);
-    p._bal = { range, off: 0, win, at: Date.now(), failed: false, rows: Array.from({ length: win.edges.length - 1 }, (_, i) => ({ t: win.edges[i], solar: i + 1, imp: null, exp: null, cons: null })), totals: { solar: 100, self: 50 }, before: null };
-    return p._renderResults();
+    p._usOff = off;
+    const win = p._balWindow(range, off);
+    p._bal = { range, off, win, at: Date.now(), failed: false, rows: [], totals: { solar: 10, imp: 4, exp: 1, chg: 0, dis: 0, cons: 13, self: 90, autarky: 70 }, before: null };
+    return /<span class="eb-title">([^<]*)<\/span>/.exec(p._renderResults())[1];
   };
-  const year = four("year", 12);
-  assert.equal((year.match(/class="rbar"/g) || []).length, 4);
-  assert.match(year, /<span>Q1<\/span>[\s\S]*<span>Q4<\/span>/);
-  assert.equal((four("month", 28).match(/class="rbar"/g) || []).length, 4);
-  assert.equal((four("day", 24).match(/class="rbar"/g) || []).length, 4);
-  assert.match(four("day", 24), /<span>0–6<\/span>/);
+  assert.equal(titleOf("day", 0), "Consumption today");
+  assert.equal(titleOf("day", -1), "Consumption of the day"); // an earlier day
+  assert.equal(titleOf("week", 0), "Consumption of the week");
+  assert.equal(titleOf("month", 0), "Consumption of the month");
+  assert.equal(titleOf("year", 0), "Consumption of the year");
+  // the car charged 4 kWh of the 27: the house itself used 23
+  const p = resultsPanel();
+  p._bal.ev = 4;
+  assert.match(p._renderResults(), /<div class="pwr"><span class="rn">27\.0<small>kWh<\/small><\/span><div class="resbreak"><span>House <b>23\.0 kWh<\/b><\/span><span class="wb">Wallbox <b>4\.0 kWh<\/b><\/span><\/div><\/div>/);
+  // several storages with their own counters: each storage has its own part of the bar
+  const q = resultsPanel();
+  q._bal.units = [{ chg: 1, dis: 0.6 }, { chg: 2, dis: 0.4 }];
+  const html = q._renderResults();
+  assert.match(html, /Storage 1 <em>0\.6 kWh<\/em>/);
+  assert.match(html, /Storage 2 <em>0\.4 kWh<\/em>/);
 });
 
 // ---- batteries of the storages in the picture of the results card
