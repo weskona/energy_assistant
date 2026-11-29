@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **New design of the balance card:** instead of eight plain tiles the card *Balance* has rows (a dot in the color of the flow, the name, the energy in kWh and the change to the period before as a small colored chip with the full sentence in its tooltip: production, consumption, grid import, feed-in, to and from the storage) and the two shares, self-sufficiency and self-consumption, as dials like on the cards above, each with its change below. The card stands on the left half of the width and the chart *Energy per period* on the right half (one under the other on a narrow screen); the rows then stand in one column.
+- **New design of the balance card:** instead of eight plain tiles the card *Balance* has rows (a dot in the color of the flow, the name, the energy in kWh and the change to the period before as a small colored chip with the full sentence in its tooltip: production, consumption, grid import, feed-in, to and from the storage) and the two shares, self-sufficiency and self-consumption, as dials like on the cards above, each with its change below. The card stands on the left half of the width and the chart *Energy per period* on the right half (one under the other on a narrow screen); the rows stand in two columns of three, the two dials in a row below them, so the card is only as high as its content.
 
 ### Fixed
 

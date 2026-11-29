@@ -36,7 +36,7 @@ const STYLE = `
 .grid{display:grid;gap:var(--eb-gap);grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
 .set .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .wide{grid-column:1/-1}
-.trio{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:var(--eb-gap);align-items:stretch}
+.trio{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:var(--eb-gap);align-items:start}
 .sec .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));column-gap:28px;align-items:start}
 .fld.span{grid-column:1/-1}
 @media (max-width:800px){.grid,.set .grid{grid-template-columns:minmax(0,1fr)}.wrap{padding:12px}}
@@ -200,10 +200,15 @@ const STYLE = `
 .tiles.compact .eb-label{font-size:10.5px}
 .tiles.compact .eb-value{font-size:17px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:16px}
-.balpair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--eb-gap);align-items:stretch}
-.balpair .ballist{grid-template-columns:max-content}
-.balpair .balgrid{gap:20px 36px}
-@media (max-width:1100px){.balpair{grid-template-columns:minmax(0,1fr)}.balpair .ballist{grid-template-columns:repeat(2,max-content)}}
+.balpair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--eb-gap);align-items:start}
+.balpair .balgrid{grid-template-columns:minmax(0,1fr);gap:12px;margin-top:10px}
+.balpair .ballist{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px}
+.balpair .balrow{grid-template-columns:10px minmax(0,1fr) auto 54px;gap:8px;padding:7px 0}
+.balpair .bval{font-size:18px}
+.balpair .blab{font-size:13px}
+.balpair .baldials{flex-direction:row;gap:28px;flex-wrap:wrap}
+.balpair .baldials .resself.live{padding:0}
+@media (max-width:1100px){.balpair{grid-template-columns:minmax(0,1fr)}}
 .balgrid{display:grid;grid-template-columns:max-content max-content;justify-content:start;gap:20px 56px;margin-top:16px;align-items:center}
 .ballist{display:grid;grid-template-columns:repeat(2,max-content);gap:2px 44px}
 .balrow{display:grid;grid-template-columns:12px 108px 118px 76px;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--eb-line)}
