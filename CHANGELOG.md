@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.42.0] - 2026-11-29
+
 ### Changed
 
 - **Two savings lines that are always both there:** the block of the card *Right now* no longer switches between *Savings per hour* and *Savings today* (it showed the hourly value until the statistics of today were loaded, or when there was no saving yet). Both are always shown, per hour above, today (money and kWh) below; today shows 0.00 € and 0.0 kWh until its statistics are loaded.
@@ -609,7 +611,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - GitHub workflows: CI (Hassfest, HACS validation, Ruff, pytest, Node tests), changelog check,
   automatic tag and release on merge when the version in `manifest.json` is new, Dependabot.
 
-[Unreleased]: https://github.com/weskona/energy_assistant/compare/v0.41.0...HEAD
+[Unreleased]: https://github.com/weskona/energy_assistant/compare/v0.42.0...HEAD
+[0.42.0]: https://github.com/weskona/energy_assistant/compare/v0.41.0...v0.42.0
 [0.41.0]: https://github.com/weskona/energy_assistant/compare/v0.40.2...v0.41.0
 [0.40.2]: https://github.com/weskona/energy_assistant/compare/v0.40.1...v0.40.2
 [0.40.1]: https://github.com/weskona/energy_assistant/compare/v0.40.0...v0.40.1
