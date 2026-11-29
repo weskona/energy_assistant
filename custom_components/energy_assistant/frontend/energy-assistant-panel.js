@@ -200,6 +200,19 @@ const STYLE = `
 .tiles.compact .eb-label{font-size:10.5px}
 .tiles.compact .eb-value{font-size:17px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:16px}
+.balgrid{display:grid;grid-template-columns:max-content max-content;justify-content:start;gap:20px 56px;margin-top:16px;align-items:center}
+.ballist{display:grid;grid-template-columns:repeat(2,max-content);gap:2px 44px}
+.balrow{display:grid;grid-template-columns:12px 108px 118px 76px;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--eb-line)}
+.bdot{width:10px;height:10px;border-radius:3px}
+.blab{color:var(--eb-muted);font-size:14px}
+.bval{font-size:22px;font-weight:800;white-space:nowrap}
+.bval small{font-size:13px;font-weight:600;color:var(--eb-muted);margin-left:4px}
+.balrow .vs{font-size:12px;font-weight:700;text-align:right;white-space:nowrap;color:var(--eb-muted)}
+.balrow .vs.good,.dvs.good{color:var(--eb-green)}
+.balrow .vs.bad,.dvs.bad{color:var(--eb-red)}
+.dvs{font-size:12px;font-weight:600;color:var(--eb-muted)}
+.baldials{display:flex;flex-direction:column;gap:14px}
+@media (max-width:900px){.balgrid{grid-template-columns:minmax(0,1fr)}.ballist{grid-template-columns:minmax(0,1fr)}.balrow{grid-template-columns:12px minmax(0,1fr) auto 76px}}
 .legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:12.5px;color:var(--eb-muted)}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
 svg.hsvg{display:block;max-width:100%;touch-action:pan-y}
@@ -3591,27 +3604,39 @@ class EnergyAssistantPanel extends HTMLElement {
     if (b.failed) return wrap(`<div class="eb-card">${head}<div class="empty">${this._t("bNoData")}</div></div>`);
     const t = b.totals, prev = b.before;
     const kwh = (v) => v.toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-    const tile = (label, value, unit, extra = "") => `<div class="eb-tile"><div class="eb-label">${esc(label)}</div><div class="eb-value">${value}<small>${esc(unit)}</small></div>${extra}</div>`;
-    const delta = (cur, before, goodUp = true) => {
-      if (before == null || !(before > 0) || cur == null) return "";
+    // A row of the balance: a dot in the color of the flow, the name, the energy and the change to the period before as a
+    // small chip (the full sentence in its tooltip)
+    const row = (label, value, unit, color, chip = "") => `<div class="balrow"><i class="bdot" style="background:${color}"></i><span class="blab">${esc(label)}</span><span class="bval">${value}<small>${esc(unit)}</small></span>${chip}</div>`;
+    const change = (cur, before, goodUp = true) => {
+      if (before == null || !(before > 0) || cur == null) return null;
       const pct = Math.round(((cur - before) / before) * 100);
-      const arrow = pct > 0 ? "▲" : pct < 0 ? "▼" : "•";
-      return `<div class="eb-label vs${this._vsClass(pct, goodUp)}" style="margin-top:2px;text-transform:none;letter-spacing:0">${esc(this._vsText(arrow, Math.abs(pct), range, off))}</div>`;
+      return { pct, cls: this._vsClass(pct, goodUp), arrow: pct > 0 ? "▲" : pct < 0 ? "▼" : "•" };
     };
-    const tiles = [];
+    const chip = (cur, before, goodUp = true) => {
+      const c = change(cur, before, goodUp);
+      return c ? `<span class="vs${c.cls}" title="${esc(this._vsText(c.arrow, Math.abs(c.pct), range, off))}">${c.arrow} ${Math.abs(c.pct)} %</span>` : `<span class="vs"></span>`;
+    };
+    const vsLine = (cur, before) => {
+      const c = change(cur, before);
+      return c ? `<div class="dvs vs${c.cls}">${esc(this._vsText(c.arrow, Math.abs(c.pct), range, off))}</div>` : "";
+    };
+    const flowColors = { solar: "var(--eb-solar)", cons: "var(--eb-text)", imp: "var(--eb-grid)", exp: "var(--ea-feed)", chg: "var(--ea-bin)", dis: "var(--ea-bout)" };
+    const rows = [];
     for (const [key, label] of [["solar", "bSolar"], ["cons", "bHouse"], ["imp", "bImport"], ["exp", "bExport"], ["chg", "bCharge"], ["dis", "bDischarge"]]) {
-      if (t[key] != null) tiles.push(tile(this._t(label), kwh(t[key]), "kWh", delta(t[key], prev?.[key], key !== "cons" && key !== "imp")));
+      if (t[key] != null) rows.push(row(this._t(label), kwh(t[key]), "kWh", flowColors[key], chip(t[key], prev?.[key], key !== "cons" && key !== "imp")));
     }
-    if (t.autarky != null) tiles.push(tile(this._t("bAutarky"), Math.round(t.autarky), "%", delta(t.autarky, prev?.autarky)));
-    if (t.self != null) tiles.push(tile(this._t("bSelf"), Math.round(t.self), "%", delta(t.self, prev?.self)));
+    // The shares as dials like on the cards above
+    const dials = [];
+    if (t.autarky != null) dials.push(this._liveDial([{ value: Math.round(t.autarky), color: "var(--eb-green)" }, { value: 100 - Math.round(t.autarky), color: "var(--eb-blue)" }], RES_ART.house, Math.round(t.autarky), this._t("bAutarky"), vsLine(t.autarky, prev?.autarky)));
+    if (t.self != null) dials.push(this._liveDial([{ value: Math.round(t.self), color: "var(--eb-green)" }, { value: 100 - Math.round(t.self), color: "var(--ea-feed)" }], RES_ART.house, Math.round(t.self), this._t("bSelf"), vsLine(t.self, prev?.self)));
     if (b.manual) { // the cost entered with a value, and where the numbers come from
       for (const [kind, , label] of HISTORY_KINDS) {
         const c = cleanHistory(this._cfg.history_years)[b.manual.year]?.[kind]?.cost;
-        if (c != null && b.manual.keys.includes(kind)) tiles.push(tile(`${this._t(label)} · ${this._t("bCostYear")}`, c.toLocaleString(lang, { maximumFractionDigits: 2 }), ""));
+        if (c != null && b.manual.keys.includes(kind)) rows.push(row(`${this._t(label)} · ${this._t("bCostYear")}`, c.toLocaleString(lang, { maximumFractionDigits: 2 }), "", "var(--eb-dim)"));
       }
     }
     const note = b.manual ? `<div class="hint">${esc(this._t("bManualNote"))}</div>` : "";
-    const first = `<div class="eb-card">${head}${tiles.length ? `<div class="tiles">${tiles.join("")}</div>` : `<div class="empty">${this._t("bNoData")}</div>`}${note}</div>`;
+    const first = `<div class="eb-card">${head}${rows.length || dials.length ? `<div class="balgrid"><div class="ballist">${rows.join("")}</div>${dials.length ? `<div class="baldials">${dials.join("")}</div>` : ""}</div>` : `<div class="empty">${this._t("bNoData")}</div>`}${note}</div>`;
     // Without any bar from the statistics the entered years are compared instead of an empty chart.
     const bars = b.rows.some((r) => ["solar", "cons", "imp", "exp"].some((k) => r[k] > 0));
     return wrap(`${first}${b.manual && !bars ? this._manualYearsChart(b.manual.year) : this._balanceChart(b)}`);

@@ -2457,19 +2457,25 @@ function loadedBalance(extra = {}, off = 0) {
   return p;
 }
 
-test("balance: tiles with totals, the change to the period before and the shares", () => {
+test("balance: rows with totals, the change to the period before and the shares as dials", () => {
   const html = loadedBalance()._renderBalance();
   assert.match(html, /<span class="eb-title">Balance<\/span>/);
-  assert.match(html, /Production<\/div><div class="eb-value">30\.0<small>kWh/);
-  assert.match(html, /▲ 200 % vs\. last week/); // 30 kWh against 10
-  assert.match(html, /Grid import<\/div><div class="eb-value">6\.0<small>kWh/);
-  assert.match(html, /▼ 25 % vs\. last week/); // 6 against 8
-  assert.match(html, /Feed-in<\/div><div class="eb-value">7\.0<small>kWh/);
-  assert.match(html, /To storage<\/div><div class="eb-value">3\.0/);
-  assert.match(html, /From storage<\/div><div class="eb-value">1\.0/);
-  assert.match(html, /Consumption<\/div><div class="eb-value">/);
-  assert.match(html, /Self-sufficiency<\/div><div class="eb-value">\d+<small>%/);
-  assert.match(html, /Self-consumption<\/div><div class="eb-value">77<small>%/); // (30 - 7) / 30
+  assert.match(html, /Production<\/span><span class="bval">30\.0<small>kWh/);
+  assert.match(html, /<span class="vs good" title="▲ 200 % vs\. last week">▲ 200 %<\/span>/); // 30 kWh against 10
+  assert.match(html, /Grid import<\/span><span class="bval">6\.0<small>kWh/);
+  assert.match(html, /title="▼ 25 % vs\. last week">▼ 25 %/); // 6 against 8
+  assert.match(html, /Feed-in<\/span><span class="bval">7\.0<small>kWh/);
+  assert.match(html, /To storage<\/span><span class="bval">3\.0/);
+  assert.match(html, /From storage<\/span><span class="bval">1\.0/);
+  assert.match(html, /Consumption<\/span><span class="bval">/);
+  // every row has a dot in the color of its flow
+  assert.match(html, /class="bdot" style="background:var\(--eb-solar\)"/);
+  assert.match(html, /class="bdot" style="background:var\(--eb-grid\)"/);
+  // the shares are dials like on the cards above
+  assert.match(html, /<div class="reslab2">Self-sufficiency<\/div><div class="resbig">\d+<small>%/);
+  assert.match(html, /<div class="reslab2">Self-consumption<\/div><div class="resbig">77<small>%/); // (30 - 7) / 30
+  assert.equal((html.match(/class="resself live"/g) || []).length, 2);
+  assert.doesNotMatch(html, /class="tiles"|class="eb-tile"/); // the plain tiles are gone
   assert.doesNotMatch(html, /Grid cost/); // without Tariffy no money
 });
 
@@ -4557,8 +4563,8 @@ test("history: a year without statistics shows the entered values, derived share
   assert.ok(Math.abs(p._bal.totals.self - 20) < 1e-9);
   assert.equal(p._bal.before.cons, 3000);
   const html = p._renderBalance({ bare: true });
-  assert.match(html, /Consumption<\/div><div class="eb-value">3,400\.0/);
-  assert.match(html, /Production<\/div><div class="eb-value">5,000\.0/);
+  assert.match(html, /Consumption<\/span><span class="bval">3,400\.0/);
+  assert.match(html, /Production<\/span><span class="bval">5,000\.0/);
   assert.match(html, /Consumption · Cost/);
   assert.match(html, /vs\./); // the change to the year before (entered by hand as well)
   assert.match(html, /Entered by hand/);
@@ -4656,9 +4662,9 @@ test("group cards: areas and labels show their icons like the Power tab, devices
   }
 });
 
-test("balance: the change is green when it is good and red when it is bad, per tile", () => {
+test("balance: the change is green when it is good and red when it is bad, per row", () => {
   const html = loadedBalance()._renderBalance();
-  const tile = (label) => new RegExp(`${label}</div><div class="eb-value">[^<]*<small>[^<]*</small></div><div class="eb-label vs( good| bad)?"[^>]*>(▲|▼)`).exec(html);
+  const tile = (label) => new RegExp(`${label}</span><span class="bval">[^<]*<small>[^<]*</small></span><span class="vs( good| bad)?"[^>]*>(▲|▼)`).exec(html);
   // production 30 vs 10 (up): good; grid import 6 vs 8 (down): good; feed-in 7 vs 1 (up): good
   assert.equal(tile("Production")[1], " good");
   assert.equal(tile("Grid import")[1], " good");
@@ -4673,7 +4679,7 @@ test("balance: the change is green when it is good and red when it is bad, per t
   const q = loadedBalance();
   q._bal.totals.cons = 20;
   q._bal.before = { ...q._bal.before, cons: 10 };
-  assert.match(q._renderBalance(), /Consumption<\/div><div class="eb-value">20\.0<small>kWh<\/small><\/div><div class="eb-label vs bad"/);
+  assert.match(q._renderBalance(), /Consumption<\/span><span class="bval">20\.0<small>kWh<\/small><\/span><span class="vs bad"/);
 });
 
 // ---- notices: unusual consumption of a device, judged by its own pattern
