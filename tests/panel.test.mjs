@@ -2457,19 +2457,25 @@ function loadedBalance(extra = {}, off = 0) {
   return p;
 }
 
-test("balance: tiles with totals, the change to the period before and the shares", () => {
+test("balance: rows with totals, the change to the period before and the shares as dials", () => {
   const html = loadedBalance()._renderBalance();
   assert.match(html, /<span class="eb-title">Balance<\/span>/);
-  assert.match(html, /Production<\/div><div class="eb-value">30\.0<small>kWh/);
-  assert.match(html, /▲ 200 % vs\. last week/); // 30 kWh against 10
-  assert.match(html, /Grid import<\/div><div class="eb-value">6\.0<small>kWh/);
-  assert.match(html, /▼ 25 % vs\. last week/); // 6 against 8
-  assert.match(html, /Feed-in<\/div><div class="eb-value">7\.0<small>kWh/);
-  assert.match(html, /To storage<\/div><div class="eb-value">3\.0/);
-  assert.match(html, /From storage<\/div><div class="eb-value">1\.0/);
-  assert.match(html, /Consumption<\/div><div class="eb-value">/);
-  assert.match(html, /Self-sufficiency<\/div><div class="eb-value">\d+<small>%/);
-  assert.match(html, /Self-consumption<\/div><div class="eb-value">77<small>%/); // (30 - 7) / 30
+  assert.match(html, /Production<\/span><span class="bval">30\.0<small>kWh/);
+  assert.match(html, /<span class="vs good" title="▲ 200 % vs\. last week">▲ 200 %<\/span>/); // 30 kWh against 10
+  assert.match(html, /Grid import<\/span><span class="bval">6\.0<small>kWh/);
+  assert.match(html, /title="▼ 25 % vs\. last week">▼ 25 %/); // 6 against 8
+  assert.match(html, /Feed-in<\/span><span class="bval">7\.0<small>kWh/);
+  assert.match(html, /To storage<\/span><span class="bval">3\.0/);
+  assert.match(html, /From storage<\/span><span class="bval">1\.0/);
+  assert.match(html, /Consumption<\/span><span class="bval">/);
+  // every row has a dot in the color of its flow
+  assert.match(html, /class="bdot" style="background:var\(--eb-solar\)"/);
+  assert.match(html, /class="bdot" style="background:var\(--eb-grid\)"/);
+  // the shares are dials like on the cards above
+  assert.match(html, /<div class="reslab2">Self-sufficiency<\/div><div class="resbig">\d+<small>%/);
+  assert.match(html, /<div class="reslab2">Self-consumption<\/div><div class="resbig">77<small>%/); // (30 - 7) / 30
+  assert.equal((html.match(/class="resself live"/g) || []).length, 2);
+  assert.doesNotMatch(html, /class="tiles"|class="eb-tile"/); // the plain tiles are gone
   assert.doesNotMatch(html, /Grid cost/); // without Tariffy no money
 });
 
@@ -4557,8 +4563,8 @@ test("history: a year without statistics shows the entered values, derived share
   assert.ok(Math.abs(p._bal.totals.self - 20) < 1e-9);
   assert.equal(p._bal.before.cons, 3000);
   const html = p._renderBalance({ bare: true });
-  assert.match(html, /Consumption<\/div><div class="eb-value">3,400\.0/);
-  assert.match(html, /Production<\/div><div class="eb-value">5,000\.0/);
+  assert.match(html, /Consumption<\/span><span class="bval">3,400\.0/);
+  assert.match(html, /Production<\/span><span class="bval">5,000\.0/);
   assert.match(html, /Consumption · Cost/);
   assert.match(html, /vs\./); // the change to the year before (entered by hand as well)
   assert.match(html, /Entered by hand/);
@@ -4656,9 +4662,9 @@ test("group cards: areas and labels show their icons like the Power tab, devices
   }
 });
 
-test("balance: the change is green when it is good and red when it is bad, per tile", () => {
+test("balance: the change is green when it is good and red when it is bad, per row", () => {
   const html = loadedBalance()._renderBalance();
-  const tile = (label) => new RegExp(`${label}</div><div class="eb-value">[^<]*<small>[^<]*</small></div><div class="eb-label vs( good| bad)?"[^>]*>(▲|▼)`).exec(html);
+  const tile = (label) => new RegExp(`${label}</span><span class="bval">[^<]*<small>[^<]*</small></span><span class="vs( good| bad)?"[^>]*>(▲|▼)`).exec(html);
   // production 30 vs 10 (up): good; grid import 6 vs 8 (down): good; feed-in 7 vs 1 (up): good
   assert.equal(tile("Production")[1], " good");
   assert.equal(tile("Grid import")[1], " good");
@@ -4673,7 +4679,7 @@ test("balance: the change is green when it is good and red when it is bad, per t
   const q = loadedBalance();
   q._bal.totals.cons = 20;
   q._bal.before = { ...q._bal.before, cons: 10 };
-  assert.match(q._renderBalance(), /Consumption<\/div><div class="eb-value">20\.0<small>kWh<\/small><\/div><div class="eb-label vs bad"/);
+  assert.match(q._renderBalance(), /Consumption<\/span><span class="bval">20\.0<small>kWh<\/small><\/span><span class="vs bad"/);
 });
 
 // ---- notices: unusual consumption of a device, judged by its own pattern
@@ -4819,6 +4825,33 @@ test("results: the energy of the wallboxes comes from the statistics with the ba
   await p._loadBalance();
   assert.equal(p._bal.ev, 12.5);
   p._int = {}; // without EV Assistant
+  await p._loadBalance();
+  assert.equal(p._bal.ev, null);
+});
+
+test("results: without statistics of the wallbox power the total counter of the home charging gives the energy of a past period", async () => {
+  const p = balPanel();
+  p._int = { ev_assistant: { vehicles: [{ name: "EV", live: "sensor.ev_home", wallbox_power: "sensor.wb" }] } };
+  p._hass.states["sensor.ev_home"] = { state: "820", attributes: { unit_of_measurement: "kWh" } };
+  p._usRange = "day";
+  p._usOff = -1; // yesterday
+  p._statsKwh = async () => new Map(); // the power sensor has no statistics
+  const H = 3600000;
+  p._hass.callWS = async (m) => {
+    if (m.statistic_ids?.[0] !== "sensor.ev_home") return {};
+    // a total_increasing counter: its state at the end of each hour; 800 before the day, 806.5 at the end of it
+    const w = p._balWindow("day", -1);
+    return { "sensor.ev_home": [{ start: w.start - 20 * H, state: 800 }, { start: w.start + 5 * H, state: 802 }, { start: w.end - H, state: 806.5 }] };
+  };
+  await p._loadBalance();
+  assert.ok(Math.abs(p._bal.ev - 6.5) < 1e-9);
+  // the power statistics win when they have something
+  p._statsKwh = async () => new Map([["sensor.wb", 4]]);
+  await p._loadBalance();
+  assert.equal(p._bal.ev, 4);
+  // a counter that is not in kWh is not guessed
+  p._statsKwh = async () => new Map();
+  p._hass.states["sensor.ev_home"] = { state: "820", attributes: { unit_of_measurement: "€" } };
   await p._loadBalance();
   assert.equal(p._bal.ev, null);
 });
@@ -5686,4 +5719,32 @@ test("consumption tab: the period picker stands over the card (not over the pict
   assert.match(src, /@media \(max-width:640px\)\{\.eb-card\.pickbar\{margin-left:0\}/); // on a phone it takes the whole width
   assert.match(src, /Math\.min\(cardBox\.top - pad - tabsTop, 80\)/); // the picture is sized like next to the card of the Power tab
   assert.match(src, /content\.style\.setProperty\("--pickl"/);
+});
+
+test("tabs: the card of the Power tab stands as low as the one of the Consumption tab and is as high, so switching makes no jump", () => {
+  const src = fs.readFileSync(new URL("../custom_components/energy_assistant/frontend/energy-assistant-panel.js", import.meta.url), "utf8");
+  // the period picker has a fixed height, the Power tab keeps a spacer of the same height in its place
+  assert.match(src, /\.eb-card\.pickbar\{height:42px;box-sizing:border-box\}/);
+  assert.match(src, /\.pickspacer\{height:42px\}/);
+  assert.match(src, /\.eb-card\.res\{display:flex;flex-direction:column;min-height:284px\}/); // both cards are at least this high
+  const html = livePanel({}, { h: st(1400), pv: st(900) })._renderHouse();
+  assert.ok(html.indexOf('class="pickspacer fullrow"') > -1 && html.indexOf('class="pickspacer fullrow"') < html.indexOf('class="reshero'));
+});
+
+test("balance: the card and the chart of the periods stand side by side, each on half of the width", () => {
+  const html = loadedBalance()._renderBalance({ bare: true });
+  assert.match(html, /^<div class="balpair"><div class="eb-card">[\s\S]*<span class="eb-title">Balance<\/span>/);
+  assert.ok(html.indexOf("Energy per period") > html.indexOf('class="balgrid"')); // the chart is the second card of the pair
+  const src = fs.readFileSync(new URL("../custom_components/energy_assistant/frontend/energy-assistant-panel.js", import.meta.url), "utf8");
+  assert.match(src, /\.balpair\{display:grid;grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\)/);
+  assert.match(src, /@media \(max-width:1100px\)\{\.balpair\{grid-template-columns:minmax\(0,1fr\)\}/); // one under the other on a narrow screen
+});
+
+test("balance: the rows are in the order consumption, production, grid import, feed-in, to the battery, from the battery; the dials come after them", () => {
+  const p = loadedBalance();
+  const html = p._renderBalance({ bare: true });
+  const order = ["Consumption", "Production", "Grid import", "Feed-in", "To storage", "From storage"].map((n) => html.indexOf(`<span class="blab">${n}</span>`));
+  assert.ok(order.every((i) => i > -1), String(order));
+  assert.deepEqual([...order].sort((a, b) => a - b), order); // in this order
+  assert.ok(html.indexOf('class="baldials"') > order[5]); // the dials under the rows
 });

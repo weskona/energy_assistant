@@ -36,7 +36,7 @@ const STYLE = `
 .grid{display:grid;gap:var(--eb-gap);grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
 .set .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .wide{grid-column:1/-1}
-.trio{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:var(--eb-gap);align-items:stretch}
+.trio{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:var(--eb-gap);align-items:start}
 .sec .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));column-gap:28px;align-items:start}
 .fld.span{grid-column:1/-1}
 @media (max-width:800px){.grid,.set .grid{grid-template-columns:minmax(0,1fr)}.wrap{padding:12px}}
@@ -100,6 +100,10 @@ const STYLE = `
 .resillu{display:none}
 .eb-card.res{border-radius:var(--eb-radius-card);padding:24px 28px;box-shadow:0 10px 30px rgba(0,0,0,.35),0 0 44px rgba(52,211,153,.07);position:relative;z-index:1;overflow:visible}
 .eb-card.res .row{align-items:center}
+.eb-card.res{display:flex;flex-direction:column;min-height:284px}
+.eb-card.res .resgrid{flex:1 0 auto}
+.eb-card.pickbar{height:42px;box-sizing:border-box}
+.pickspacer{height:42px}
 .resdrive{display:flex;align-items:center;gap:12px;margin-left:auto;border:1px solid var(--eb-tile-border);background:var(--eb-tile);border-radius:var(--eb-radius-tile);padding:8px 16px}
 .resdrive .car{color:var(--eb-green);display:flex;filter:drop-shadow(0 0 6px rgba(52,211,153,.55))}
 .resub{font-size:12.5px;color:var(--eb-muted)}
@@ -196,6 +200,28 @@ const STYLE = `
 .tiles.compact .eb-label{font-size:10.5px}
 .tiles.compact .eb-value{font-size:17px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:16px}
+.balpair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--eb-gap);align-items:start}
+.balpair .balgrid{grid-template-columns:minmax(0,1fr);gap:12px;margin-top:10px}
+.balpair .ballist{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px}
+.balpair .balrow{grid-template-columns:10px minmax(0,1fr) auto 54px;gap:8px;padding:7px 0}
+.balpair .bval{font-size:18px}
+.balpair .blab{font-size:13px}
+.balpair .baldials{flex-direction:row;gap:48px;flex-wrap:wrap;justify-content:center}
+.balpair .baldials .resself.live{padding:0}
+@media (max-width:1100px){.balpair{grid-template-columns:minmax(0,1fr)}}
+.balgrid{display:grid;grid-template-columns:max-content max-content;justify-content:start;gap:20px 56px;margin-top:16px;align-items:center}
+.ballist{display:grid;grid-template-columns:repeat(2,max-content);gap:2px 44px}
+.balrow{display:grid;grid-template-columns:12px 108px 118px 76px;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--eb-line)}
+.bdot{width:10px;height:10px;border-radius:3px}
+.blab{color:var(--eb-muted);font-size:14px}
+.bval{font-size:22px;font-weight:800;white-space:nowrap}
+.bval small{font-size:13px;font-weight:600;color:var(--eb-muted);margin-left:4px}
+.balrow .vs{font-size:12px;font-weight:700;text-align:right;white-space:nowrap;color:var(--eb-muted)}
+.balrow .vs.good,.dvs.good{color:var(--eb-green)}
+.balrow .vs.bad,.dvs.bad{color:var(--eb-red)}
+.dvs{font-size:12px;font-weight:600;color:var(--eb-muted)}
+.baldials{display:flex;flex-direction:column;gap:14px}
+@media (max-width:900px){.balgrid{grid-template-columns:minmax(0,1fr)}.ballist{grid-template-columns:minmax(0,1fr)}.balrow{grid-template-columns:12px minmax(0,1fr) auto 76px}}
 .legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:12.5px;color:var(--eb-muted)}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
 svg.hsvg{display:block;max-width:100%;touch-action:pan-y}
@@ -2936,6 +2962,24 @@ class EnergyAssistantPanel extends HTMLElement {
         const m = await this._statsKwh(wallboxes, win, range);
         if (m && m.size) ev = [...m.values()].reduce((a, b) => a + b, 0);
       }
+      // Without statistics of a wallbox power sensor (or without such a sensor, or when it counted nothing) the total counter
+      // of the home charging of EV Assistant tells it: what it counted between the start and the end of the period.
+      if (!(ev > 0.05) && cur != null) {
+        const counters = [...new Set((this._int?.ev_assistant?.vehicles || []).map((v) => v.live).filter(Boolean))];
+        let sum = null;
+        for (const id of counters) {
+          const unit = this._hass?.states?.[id]?.attributes?.unit_of_measurement;
+          const factor = unit === "kWh" ? 1 : unit === "Wh" ? 0.001 : null;
+          if (factor == null) continue;
+          try {
+            const d = await this._evCostPeriod(id, win, range);
+            if (d != null) sum = (sum ?? 0) + d * factor;
+          } catch (e) {
+            console.info("Energy Assistant: could not load the home charging counter", e);
+          }
+        }
+        if (sum != null) ev = sum;
+      }
       // Several storages: the charge and discharge counters are matched to the storages in the order of the settings
       // (the first counter belongs to the first storage, ...), when there are as many counters as storages.
       const nStores = this._storageIds().length;
@@ -3569,30 +3613,44 @@ class EnergyAssistantPanel extends HTMLElement {
     if (b.failed) return wrap(`<div class="eb-card">${head}<div class="empty">${this._t("bNoData")}</div></div>`);
     const t = b.totals, prev = b.before;
     const kwh = (v) => v.toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-    const tile = (label, value, unit, extra = "") => `<div class="eb-tile"><div class="eb-label">${esc(label)}</div><div class="eb-value">${value}<small>${esc(unit)}</small></div>${extra}</div>`;
-    const delta = (cur, before, goodUp = true) => {
-      if (before == null || !(before > 0) || cur == null) return "";
+    // A row of the balance: a dot in the color of the flow, the name, the energy and the change to the period before as a
+    // small chip (the full sentence in its tooltip)
+    const row = (label, value, unit, color, chip = "") => `<div class="balrow"><i class="bdot" style="background:${color}"></i><span class="blab">${esc(label)}</span><span class="bval">${value}<small>${esc(unit)}</small></span>${chip}</div>`;
+    const change = (cur, before, goodUp = true) => {
+      if (before == null || !(before > 0) || cur == null) return null;
       const pct = Math.round(((cur - before) / before) * 100);
-      const arrow = pct > 0 ? "▲" : pct < 0 ? "▼" : "•";
-      return `<div class="eb-label vs${this._vsClass(pct, goodUp)}" style="margin-top:2px;text-transform:none;letter-spacing:0">${esc(this._vsText(arrow, Math.abs(pct), range, off))}</div>`;
+      return { pct, cls: this._vsClass(pct, goodUp), arrow: pct > 0 ? "▲" : pct < 0 ? "▼" : "•" };
     };
-    const tiles = [];
-    for (const [key, label] of [["solar", "bSolar"], ["cons", "bHouse"], ["imp", "bImport"], ["exp", "bExport"], ["chg", "bCharge"], ["dis", "bDischarge"]]) {
-      if (t[key] != null) tiles.push(tile(this._t(label), kwh(t[key]), "kWh", delta(t[key], prev?.[key], key !== "cons" && key !== "imp")));
+    const chip = (cur, before, goodUp = true) => {
+      const c = change(cur, before, goodUp);
+      return c ? `<span class="vs${c.cls}" title="${esc(this._vsText(c.arrow, Math.abs(c.pct), range, off))}">${c.arrow} ${Math.abs(c.pct)} %</span>` : `<span class="vs"></span>`;
+    };
+    const vsLine = (cur, before) => {
+      const c = change(cur, before);
+      return c ? `<div class="dvs vs${c.cls}">${esc(this._vsText(c.arrow, Math.abs(c.pct), range, off))}</div>` : "";
+    };
+    const flowColors = { solar: "var(--eb-solar)", cons: "var(--eb-text)", imp: "var(--eb-grid)", exp: "var(--ea-feed)", chg: "var(--ea-bin)", dis: "var(--ea-bout)" };
+    const rows = [];
+    // Order from the top left to the bottom right (two columns, row by row): consumption, production / grid import, feed-in / into the battery, out of the battery
+    for (const [key, label] of [["cons", "bHouse"], ["solar", "bSolar"], ["imp", "bImport"], ["exp", "bExport"], ["chg", "bCharge"], ["dis", "bDischarge"]]) {
+      if (t[key] != null) rows.push(row(this._t(label), kwh(t[key]), "kWh", flowColors[key], chip(t[key], prev?.[key], key !== "cons" && key !== "imp")));
     }
-    if (t.autarky != null) tiles.push(tile(this._t("bAutarky"), Math.round(t.autarky), "%", delta(t.autarky, prev?.autarky)));
-    if (t.self != null) tiles.push(tile(this._t("bSelf"), Math.round(t.self), "%", delta(t.self, prev?.self)));
+    // The shares as dials like on the cards above
+    const dials = [];
+    if (t.autarky != null) dials.push(this._liveDial([{ value: Math.round(t.autarky), color: "var(--eb-green)" }, { value: 100 - Math.round(t.autarky), color: "var(--eb-blue)" }], RES_ART.house, Math.round(t.autarky), this._t("bAutarky"), vsLine(t.autarky, prev?.autarky)));
+    if (t.self != null) dials.push(this._liveDial([{ value: Math.round(t.self), color: "var(--eb-green)" }, { value: 100 - Math.round(t.self), color: "var(--ea-feed)" }], RES_ART.house, Math.round(t.self), this._t("bSelf"), vsLine(t.self, prev?.self)));
     if (b.manual) { // the cost entered with a value, and where the numbers come from
       for (const [kind, , label] of HISTORY_KINDS) {
         const c = cleanHistory(this._cfg.history_years)[b.manual.year]?.[kind]?.cost;
-        if (c != null && b.manual.keys.includes(kind)) tiles.push(tile(`${this._t(label)} · ${this._t("bCostYear")}`, c.toLocaleString(lang, { maximumFractionDigits: 2 }), ""));
+        if (c != null && b.manual.keys.includes(kind)) rows.push(row(`${this._t(label)} · ${this._t("bCostYear")}`, c.toLocaleString(lang, { maximumFractionDigits: 2 }), "", "var(--eb-dim)"));
       }
     }
     const note = b.manual ? `<div class="hint">${esc(this._t("bManualNote"))}</div>` : "";
-    const first = `<div class="eb-card">${head}${tiles.length ? `<div class="tiles">${tiles.join("")}</div>` : `<div class="empty">${this._t("bNoData")}</div>`}${note}</div>`;
+    const first = `<div class="eb-card">${head}${rows.length || dials.length ? `<div class="balgrid"><div class="ballist">${rows.join("")}</div>${dials.length ? `<div class="baldials">${dials.join("")}</div>` : ""}</div>` : `<div class="empty">${this._t("bNoData")}</div>`}${note}</div>`;
     // Without any bar from the statistics the entered years are compared instead of an empty chart.
     const bars = b.rows.some((r) => ["solar", "cons", "imp", "exp"].some((k) => r[k] > 0));
-    return wrap(`${first}${b.manual && !bars ? this._manualYearsChart(b.manual.year) : this._balanceChart(b)}`);
+    // The balance and the chart of the periods stand side by side, each on half of the width (one under the other on a narrow screen)
+    return wrap(`<div class="balpair">${first}${b.manual && !bars ? this._manualYearsChart(b.manual.year) : this._balanceChart(b)}</div>`);
   }
 
   /** One bar per year entered by hand for every kind that has entries, the shown year highlighted. */
@@ -5293,8 +5351,11 @@ class EnergyAssistantPanel extends HTMLElement {
     // Devices, areas and labels share one row, in this order. Missing cards leave more room for the others.
     const lists = `${devices}${areas}${labels}`;
     const hist = this._history ? this._historyChart(this._history) : `<div class="empty">${this._t("historyLoading")}</div>`;
+    // The card and the picture stand as low as in the Consumption tab (where the period picker is above them), so
+    // switching between the tabs makes no jump
+    const live = this._renderLiveResults(cur);
     return `<div class="grid">
-      ${this._renderLiveResults(cur)}
+      ${live ? `<div class="pickspacer fullrow" aria-hidden="true"></div>` : ""}${live}
       <div class="eb-card fullrow">
         <div class="row"><span class="eb-title">${this._t("history")}</span><span class="eb-label">24 h</span></div>
         ${hist}

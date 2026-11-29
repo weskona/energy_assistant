@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.43.0] - 2026-11-29
+
+### Changed
+
+- **New design of the balance card:** instead of eight plain tiles the card *Balance* has rows (a dot in the color of the flow, the name, the energy in kWh and the change to the period before as a small colored chip with the full sentence in its tooltip: production, consumption, grid import, feed-in, to and from the storage) and the two shares, self-sufficiency and self-consumption, as dials like on the cards above, each with its change below. The card stands on the left half of the width and the chart *Energy per period* on the right half (one under the other on a narrow screen); the rows stand in two columns, read from the top left to the bottom right (consumption, production / grid import, feed-in / to the battery, from the battery), the two dials centered in a row below them, so the card is only as high as its content.
+
+### Fixed
+
+- **No jump between the Power and the Consumption tab:** the picture and the card of the Power tab now stand on the same height as in the Consumption tab (a spacer of the height of the period picker takes its place) and both cards are at least 284 px high (the sentence at the bottom), so switching between the two tabs does not move them.
+- **House and wallbox of earlier days:** the line *House … · Wallbox …* and the sentence about the electric car were missing for earlier days and periods when the power sensor of the wallbox had no long-term statistics. The energy of the wallbox is now also taken from the total counter of the home charging of EV Assistant (what it counted between the start and the end of the period) when the power statistics have nothing; the power statistics still come first.
+
 ## [0.42.0] - 2026-11-29
 
 ### Changed
@@ -611,7 +622,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - GitHub workflows: CI (Hassfest, HACS validation, Ruff, pytest, Node tests), changelog check,
   automatic tag and release on merge when the version in `manifest.json` is new, Dependabot.
 
-[Unreleased]: https://github.com/weskona/energy_assistant/compare/v0.42.0...HEAD
+[Unreleased]: https://github.com/weskona/energy_assistant/compare/v0.43.0...HEAD
+[0.43.0]: https://github.com/weskona/energy_assistant/compare/v0.42.0...v0.43.0
 [0.42.0]: https://github.com/weskona/energy_assistant/compare/v0.41.0...v0.42.0
 [0.41.0]: https://github.com/weskona/energy_assistant/compare/v0.40.2...v0.41.0
 [0.40.2]: https://github.com/weskona/energy_assistant/compare/v0.40.1...v0.40.2
