@@ -107,7 +107,8 @@ const STYLE = `
 .resgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-top:20px}
 .resl{padding-right:28px;border-right:1px solid var(--eb-line)}
 .resgrid{align-items:start}
-.resgrid:not(.three){grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}
+.resgrid:not(.three){grid-template-columns:minmax(0,560px) minmax(0,1fr)}
+.resgrid.solo .resl{border-right:0}
 .resgrid.three{grid-template-columns:360px 270px minmax(0,1fr)}
 .resself.live{padding-bottom:0;gap:12px}
 .resself.live .resring,.resself.live .resring .donut{width:72px;height:72px}
@@ -3367,7 +3368,7 @@ class EnergyAssistantPanel extends HTMLElement {
     const footHtml = esc(foot).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
     return `<div class="reshero" style="--resx:${(424 + resExtra(levels)) / 400}"><div class="resillu" aria-hidden="true"><div class="resghost"></div>${RES_ART.hero(levels, this._resFlows(t, b.units, b.ev))}</div>
       <div class="eb-card eb-card--glow res"><div class="row"><span class="eb-title">${esc(this._t(range === "day" && off === 0 ? "resTitleToday" : `resTitle_${range}`))}</span>${this._balLoading ? `<span class="eb-label">…</span>` : ""}${drive}</div>
-      <div class="resgrid">
+      <div class="resgrid${savings ? "" : " solo"}">
         <div class="resl">
           <div class="resnum"><div class="pwr"><span class="rn">${num(consumed, consumed < 100 ? 1 : 0)}<small>kWh</small></span>${split}</div><div class="duo">${autarkyDial}${selfBlock}</div></div>
           <div class="hbars">${bars}</div></div>

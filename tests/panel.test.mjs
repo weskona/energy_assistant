@@ -4823,6 +4823,15 @@ test("results: the energy of the wallboxes comes from the statistics with the ba
   assert.equal(p._bal.ev, null);
 });
 
+test("results: without a price (no savings) the card has no divider to nothing, the left part has a fixed width", () => {
+  const html = resultsPanel()._renderResults();
+  assert.match(html, /<div class="resgrid solo">/);
+  const priced = resultsPanel({}, { tariffy: { price: "sensor.t_preis", feed_in: "sensor.t_feed" } })._renderResults();
+  assert.match(priced, /<div class="resgrid">/);
+  const src = fs.readFileSync(new URL("../custom_components/energy_assistant/frontend/energy-assistant-panel.js", import.meta.url), "utf8");
+  assert.match(src, /\.resgrid:not\(\.three\)\{grid-template-columns:minmax\(0,560px\) minmax\(0,1fr\)\}/);
+});
+
 test("results: the title names the period, today says today, and the wallbox line shows house and wallbox while the car charged", () => {
   const titleOf = (range, off) => {
     const p = resultsPanel();
