@@ -2936,6 +2936,24 @@ class EnergyAssistantPanel extends HTMLElement {
         const m = await this._statsKwh(wallboxes, win, range);
         if (m && m.size) ev = [...m.values()].reduce((a, b) => a + b, 0);
       }
+      // Without statistics of a wallbox power sensor (or without such a sensor, or when it counted nothing) the total counter
+      // of the home charging of EV Assistant tells it: what it counted between the start and the end of the period.
+      if (!(ev > 0.05) && cur != null) {
+        const counters = [...new Set((this._int?.ev_assistant?.vehicles || []).map((v) => v.live).filter(Boolean))];
+        let sum = null;
+        for (const id of counters) {
+          const unit = this._hass?.states?.[id]?.attributes?.unit_of_measurement;
+          const factor = unit === "kWh" ? 1 : unit === "Wh" ? 0.001 : null;
+          if (factor == null) continue;
+          try {
+            const d = await this._evCostPeriod(id, win, range);
+            if (d != null) sum = (sum ?? 0) + d * factor;
+          } catch (e) {
+            console.info("Energy Assistant: could not load the home charging counter", e);
+          }
+        }
+        if (sum != null) ev = sum;
+      }
       // Several storages: the charge and discharge counters are matched to the storages in the order of the settings
       // (the first counter belongs to the first storage, ...), when there are as many counters as storages.
       const nStores = this._storageIds().length;

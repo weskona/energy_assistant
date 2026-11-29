@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **House and wallbox of earlier days:** the line *House … · Wallbox …* and the sentence about the electric car were missing for earlier days and periods when the power sensor of the wallbox had no long-term statistics. The energy of the wallbox is now also taken from the total counter of the home charging of EV Assistant (what it counted between the start and the end of the period) when the power statistics have nothing; the power statistics still come first.
+
 ## [0.42.0] - 2026-11-29
 
 ### Changed

@@ -4823,6 +4823,33 @@ test("results: the energy of the wallboxes comes from the statistics with the ba
   assert.equal(p._bal.ev, null);
 });
 
+test("results: without statistics of the wallbox power the total counter of the home charging gives the energy of a past period", async () => {
+  const p = balPanel();
+  p._int = { ev_assistant: { vehicles: [{ name: "EV", live: "sensor.ev_home", wallbox_power: "sensor.wb" }] } };
+  p._hass.states["sensor.ev_home"] = { state: "820", attributes: { unit_of_measurement: "kWh" } };
+  p._usRange = "day";
+  p._usOff = -1; // yesterday
+  p._statsKwh = async () => new Map(); // the power sensor has no statistics
+  const H = 3600000;
+  p._hass.callWS = async (m) => {
+    if (m.statistic_ids?.[0] !== "sensor.ev_home") return {};
+    // a total_increasing counter: its state at the end of each hour; 800 before the day, 806.5 at the end of it
+    const w = p._balWindow("day", -1);
+    return { "sensor.ev_home": [{ start: w.start - 20 * H, state: 800 }, { start: w.start + 5 * H, state: 802 }, { start: w.end - H, state: 806.5 }] };
+  };
+  await p._loadBalance();
+  assert.ok(Math.abs(p._bal.ev - 6.5) < 1e-9);
+  // the power statistics win when they have something
+  p._statsKwh = async () => new Map([["sensor.wb", 4]]);
+  await p._loadBalance();
+  assert.equal(p._bal.ev, 4);
+  // a counter that is not in kWh is not guessed
+  p._statsKwh = async () => new Map();
+  p._hass.states["sensor.ev_home"] = { state: "820", attributes: { unit_of_measurement: "€" } };
+  await p._loadBalance();
+  assert.equal(p._bal.ev, null);
+});
+
 test("results: without a price (no savings) the card has no divider to nothing, the left part has a fixed width", () => {
   const html = resultsPanel()._renderResults();
   assert.match(html, /<div class="resgrid solo">/);
