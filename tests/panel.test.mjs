@@ -5739,3 +5739,12 @@ test("balance: the card and the chart of the periods stand side by side, each on
   assert.match(src, /\.balpair\{display:grid;grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\)/);
   assert.match(src, /@media \(max-width:1100px\)\{\.balpair\{grid-template-columns:minmax\(0,1fr\)\}/); // one under the other on a narrow screen
 });
+
+test("balance: the rows are in the order consumption, production, grid import, feed-in, to the battery, from the battery; the dials come after them", () => {
+  const p = loadedBalance();
+  const html = p._renderBalance({ bare: true });
+  const order = ["Consumption", "Production", "Grid import", "Feed-in", "To storage", "From storage"].map((n) => html.indexOf(`<span class="blab">${n}</span>`));
+  assert.ok(order.every((i) => i > -1), String(order));
+  assert.deepEqual([...order].sort((a, b) => a - b), order); // in this order
+  assert.ok(html.indexOf('class="baldials"') > order[5]); // the dials under the rows
+});
