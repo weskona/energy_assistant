@@ -2751,10 +2751,10 @@ test("usage: base load with its cost per year, the share of the always-on device
   p._int = { tariffy: { price: "sensor.t_preis" } };
   const html = p._renderUsage();
   assert.match(html, /<span class="eb-title">Base load<\/span>/);
-  assert.match(html, /Base load<\/div><div class="eb-value">120<small>W/);
-  assert.match(html, /Per year<\/div><div class="eb-value">1[.,]?051<small>kWh/); // 120 W x 8760 h
-  assert.match(html, /Cost per year<\/div><div class="eb-value">315<small>[^<]*</); // 1051 kWh x 0.30
-  assert.match(html, /Always-on devices<\/div><div class="eb-value">52<small>W[\s\S]*43 % of the base load/); // 40 + 12 of 120
+  assert.match(html, /<div class="reslab2">Base load<\/div><div class="resbig">120<small>W/);
+  assert.match(html, /Per year<\/span><\/div><span class="bval">1[.,]?051<small>kWh/); // 120 W x 8760 h
+  assert.match(html, /Cost per year<\/span><\/div><span class="bval">315<small>[^<]*</); // 1051 kWh x 0.30
+  assert.match(html, /Always-on devices<\/span><span class="bsub">43 % of the base load<\/span><\/div><span class="bval">52<small>W/); // 40 + 12 of 120
   // the biggest consumers: strongest first, with share and cost
   assert.ok(html.indexOf("Backofen") < html.indexOf("Kühlschrank"));
   assert.match(html, /Backofen<\/span> <small class="cnt">0[.,]75 [^<]*<\/small>[\s\S]*2[.,]50<small>kWh<\/small><small class="pct">58 %/); // 2.5 of 4.3 kWh
@@ -2774,7 +2774,7 @@ test("usage: defined standby devices replace the automatic detection", () => {
   assert.match(card, /Router/);
   assert.match(card, /Backofen/); // a defined device is listed even at 0 W
   assert.doesNotMatch(card, /Kühlschrank/); // detected automatically before, now not defined
-  assert.match(html, /Always-on devices<\/div><div class="eb-value">12<small>W/); // only the router counts
+  assert.match(html, /Always-on devices<\/span>[^]*?<span class="bval">12<small>W/); // only the router counts
 });
 
 test("usage: defined standby devices are part of the device list", () => {
@@ -2998,7 +2998,7 @@ test("usage: without Tariffy only the energy per year, without a house history n
   assert.match(html, /350 kWh per year/);
   p._history = null;
   const without = p._renderUsage();
-  assert.doesNotMatch(without, /Base load<\/div>/);
+  assert.doesNotMatch(without, /<div class="reslab2">Base load<\/div>/);
   assert.match(without, /Always-on devices/);
 });
 
@@ -3444,7 +3444,7 @@ test("usage statistics: a failing request says so and a period shows its devices
   assert.match(view, /data-urange="week"/);
   assert.match(view, /Lowest hourly mean of the house power in the period/);
   assert.match(view, /Lowest hourly mean of each device in the period/);
-  assert.match(view, /Base load<\/div><div class="eb-value">130<small>W/);
+  assert.match(view, /<div class="reslab2">Base load<\/div><div class="resbig">130<small>W/);
   assert.match(view, /6[.,]50<small>kWh/);
   assert.doesNotMatch(view, /need the state class/);
   assert.match(view, /<span class="eb-title">Biggest consumers<\/span>/);
@@ -4092,7 +4092,7 @@ test("standby: every standby load has a Normal button, nothing is marked at firs
   assert.equal((card.match(/data-standbynormal="/g) || []).length, 2); // Kühlschrank and Router
   assert.doesNotMatch(card, /snorm on/);
   assert.match(card, /Avoidable: 52 W · 456 kWh per year/); // 40 + 12 W, all of it avoidable at first
-  assert.match(html, /Avoidable standby<\/div><div class="eb-value">52<small>W/);
+  assert.match(html, /Avoidable standby<\/span>[^]*?<span class="bval">52<small>W/);
 });
 
 test("standby: a load marked as normal is muted and no longer counts as avoidable", () => {
@@ -4105,7 +4105,7 @@ test("standby: a load marked as normal is muted and no longer counts as avoidabl
   assert.match(card, /aria-pressed="false"[^>]*>Normal<\/button>/); // the router is not marked
   assert.equal((card.match(/class="fill other"/g) || []).length, 1); // only the normal one has the grey bar
   assert.match(card, /Avoidable: 12 W · 105 kWh per year/); // only the router
-  assert.match(html, /Avoidable standby<\/div><div class="eb-value">12<small>W/);
+  assert.match(html, /Avoidable standby<\/span>[^]*?<span class="bval">12<small>W/);
 });
 
 test("standby: with the price the avoidable standby shows its cost and with everything normal nothing is avoidable", () => {

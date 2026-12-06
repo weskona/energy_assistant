@@ -210,6 +210,14 @@ const STYLE = `
 .balpair .baldials{flex-direction:row;gap:48px;flex-wrap:wrap;justify-content:center}
 .balpair .baldials .resself.live{padding:0}
 @media (max-width:1100px){.balpair{grid-template-columns:minmax(0,1fr)}}
+.basegrid{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:10px}
+.basebig .reslab2{font-size:13px;color:var(--eb-muted)}
+.basebig .resbig{font-size:44px;line-height:1.05}
+.basebig .bsub,.baserow .bsub{display:block;font-size:12px;color:var(--eb-dim);line-height:1.35}
+.baselist{display:grid}
+.baserow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--eb-line)}
+.baserow .bl{display:flex;flex-direction:column;min-width:0}
+.baserow .blab{font-size:13px;color:var(--eb-muted)}
 .balgrid{display:grid;grid-template-columns:max-content max-content;justify-content:start;gap:20px 56px;margin-top:16px;align-items:center}
 .ballist{display:grid;grid-template-columns:repeat(2,max-content);gap:2px 44px}
 .balrow{display:grid;grid-template-columns:12px 108px 118px 76px;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--eb-line)}
@@ -2113,8 +2121,8 @@ class EnergyAssistantPanel extends HTMLElement {
     }
   }
 
-  _renderUsage({ bare = false } = {}) {
-    // bare: the cards only, the period picker and the stack come from the consumption tab
+  _renderUsage({ bare = false, split = false } = {}) {
+    // bare: the cards only, the period picker and the stack come from the consumption tab; split: { base, rest } instead of one string
     const wrap = (html) => (bare ? html : `<div class="stack">${html}</div>`);
     if (!this._ready) return `<div class="eb-card"><div class="empty">${this._t("loading")}</div></div>`;
     const lang = this._hass?.language || "en";
@@ -2132,8 +2140,6 @@ class EnergyAssistantPanel extends HTMLElement {
     const money = (v) => this._money(v, currency).join(" ");
     const unitPrice = this._mixPrice(price, range, off); // what a kWh of a device costs in this period (solar share)
     const num = (v, d) => v.toLocaleString(lang, { minimumFractionDigits: d, maximumFractionDigits: d });
-    const tile = (label, value, unit, extra = "") => `<div class="eb-tile"><div class="eb-label">${esc(label)}</div><div class="eb-value">${value}<small>${esc(unit)}</small></div>${extra}</div>`;
-    const sub = (text) => `<div class="eb-label" style="margin-top:2px;text-transform:none;letter-spacing:0">${esc(text)}</div>`;
     // 1) base load of the house
     const houseBase = u.houseBase !== undefined ? u.houseBase : this._baseline((this._history || []).map((p) => p.v));
     // Defined standby devices replace the automatic detection (a defined device is listed from 0 W).
@@ -2143,29 +2149,32 @@ class EnergyAssistantPanel extends HTMLElement {
       : u.devices.filter((d) => d.baseW != null && d.baseW >= 2).sort((a, b) => b.baseW - a.baseW);
     // Standby loads marked as normal (meant to run all the time: server, fridge) are not avoidable.
     const normal = new Set(this._cfg.standby_normal || []);
-    const baseTiles = [];
+    // The base load as a big number (what never goes away) and rows under it: per year, cost, always-on devices, avoidable standby
+    const baseRows = [];
+    let baseBig = "";
+    const brow = (label, value, unit, subtext = "") => `<div class="baserow"><div class="bl"><span class="blab">${esc(label)}</span>${subtext ? `<span class="bsub">${esc(subtext)}</span>` : ""}</div><span class="bval">${value}<small>${esc(unit)}</small></span></div>`;
     if (houseBase != null) {
       const perYear = (houseBase / 1000) * 8760;
       const [bv, bu] = fmtPower(houseBase);
-      baseTiles.push(tile(this._t("uBase"), bv, bu, sub(this._t(today ? "uBaseHint" : "uBaseHintStat"))));
-      baseTiles.push(tile(this._t("uPerYear"), num(perYear, 0), "kWh"));
+      baseBig = `<div class="basebig"><div class="reslab2">${esc(this._t("uBase"))}</div><div class="resbig">${bv}<small>${esc(bu)}</small></div><div class="bsub">${esc(this._t(today ? "uBaseHint" : "uBaseHintStat"))}</div></div>`;
+      baseRows.push(brow(this._t("uPerYear"), num(perYear, 0), "kWh"));
       if (!Number.isNaN(price)) {
         const [cn, cs] = this._money(perYear * price, currency, 0);
-        baseTiles.push(tile(this._t("uCostYear"), cn, cs));
+        baseRows.push(brow(this._t("uCostYear"), cn, cs));
       }
     }
     if (always.length) {
       const sum = always.reduce((a, d) => a + d.baseW, 0);
       const [sv, su] = fmtPower(sum);
-      baseTiles.push(tile(this._t("uExplained"), sv, su, houseBase > 0 ? sub(this._t("uOfBase", { pct: Math.round((sum / houseBase) * 100) })) : ""));
+      baseRows.push(brow(this._t("uExplained"), sv, su, houseBase > 0 ? this._t("uOfBase", { pct: Math.round((sum / houseBase) * 100) }) : ""));
       const avW = always.filter((d) => !normal.has(d.id)).reduce((a, d) => a + d.baseW, 0);
       if (avW > 0) {
         const [av, au] = fmtPower(avW);
         const yearKwh = (avW / 1000) * 8760;
-        baseTiles.push(tile(this._t("uAvoidableTile"), av, au, sub(!Number.isNaN(price) ? this._t("uYear", { kwh: num(yearKwh, 0), cost: money(yearKwh * price) }) : this._t("uYearKwh", { kwh: num(yearKwh, 0) }))));
+        baseRows.push(brow(this._t("uAvoidableTile"), av, au, !Number.isNaN(price) ? this._t("uYear", { kwh: num(yearKwh, 0), cost: money(yearKwh * price) }) : this._t("uYearKwh", { kwh: num(yearKwh, 0) })));
       }
     }
-    const baseCard = `<div class="eb-card">${head}${baseTiles.length ? `<div class="tiles">${baseTiles.join("")}</div>` : `<div class="empty">${this._t("uNone")}</div>`}</div>`;
+    const baseCard = `<div class="eb-card basecard">${head}${baseRows.length || baseBig ? `<div class="basegrid">${baseBig}<div class="baselist">${baseRows.join("")}</div></div>` : `<div class="empty">${this._t("uNone")}</div>`}</div>`;
     // 2) biggest consumers today
     const top = u.devices.filter((d) => d.kwh >= 0.005).sort((a, b) => b.kwh - a.kwh);
     const total = u.devices.reduce((a, d) => a + d.kwh, 0);
@@ -2236,7 +2245,9 @@ class EnergyAssistantPanel extends HTMLElement {
     const groupCards = ["area", "label", "device"].map((kind) => this._renderGroupEnergy(kind, { range, off, num, limit: groupLimit, spacer })).filter(Boolean);
     const groups = groupCards.length > 1 ? `<div class="cards">${groupCards.join("")}</div>` : groupCards.join("");
     const note = !today && !u.devices.length ? `<div class="hint">${esc(this._t("uNeedStats"))}</div>` : "";
-    return wrap(`${baseCard}<div class="pair">${topCard}${alwaysCard}</div>${groups}${note}`);
+    // split: the base load card is given separately (the Consumption tab puts it beside the balance)
+    const rest = `<div class="pair">${topCard}${alwaysCard}</div>${groups}${note}`;
+    return split ? { base: baseCard, rest } : wrap(`${baseCard}${rest}`);
   }
 
   /**
@@ -3282,8 +3293,19 @@ class EnergyAssistantPanel extends HTMLElement {
     const range = this._usRange ?? "day", off = this._usOff ?? 0;
     const picker = `<div class="eb-card pickbar">${this._rangePicker("u", range, off, this._balWindow(range, off))}</div>`;
     const parts = [picker];
-    if (this._balEnabled()) parts.push(this._renderResults(), this._renderBalance({ bare: true }));
-    if (this._usageEnabled()) parts.push(this._renderUsage({ bare: true }));
+    // The balance and the base load stand side by side (half of the width each), the chart of the periods below them
+    const bal = this._balEnabled() ? this._renderBalance({ bare: true, split: true }) : null;
+    const use = this._usageEnabled() ? this._renderUsage({ bare: true, split: true }) : null;
+    if (this._balEnabled()) parts.push(this._renderResults());
+    const first = typeof bal === "string" ? bal : bal?.first || "";
+    const chart = typeof bal === "string" ? "" : bal?.chart || "";
+    const base = typeof use === "string" ? use : use?.base || "";
+    const rest = typeof use === "string" ? "" : use?.rest || "";
+    if (first && base) parts.push(`<div class="balpair">${first}${base}</div>${chart}`);
+    else if (first) parts.push(`<div class="balpair">${first}${chart}</div>`);
+    else if (chart) parts.push(chart);
+    if (!(first && base) && base) parts.push(base);
+    if (rest) parts.push(rest);
     return `<div class="stack">${parts.join("")}</div>`;
   }
 
@@ -3593,8 +3615,8 @@ class EnergyAssistantPanel extends HTMLElement {
   }
 
   /** The balance tab: range picker, totals with the change to the period before, costs and the bar chart. */
-  _renderBalance({ bare = false } = {}) {
-    // bare: the cards only, the period picker and the stack come from the consumption tab
+  _renderBalance({ bare = false, split = false } = {}) {
+    // bare: the cards only, the period picker and the stack come from the consumption tab; split: { first, chart } instead of one string
     const wrap = (html) => (bare ? html : `<div class="stack">${html}</div>`);
     if (!this._ready) return `<div class="eb-card"><div class="empty">${this._t("loading")}</div></div>`;
     const lang = this._hass?.language || "en";
@@ -3644,7 +3666,8 @@ class EnergyAssistantPanel extends HTMLElement {
     // Without any bar from the statistics the entered years are compared instead of an empty chart.
     const bars = b.rows.some((r) => ["solar", "cons", "imp", "exp"].some((k) => r[k] > 0));
     // The balance and the chart of the periods stand side by side, each on half of the width (one under the other on a narrow screen)
-    return wrap(`<div class="balpair">${first}${b.manual && !bars ? this._manualYearsChart(b.manual.year) : this._balanceChart(b)}</div>`);
+    const chart = b.manual && !bars ? this._manualYearsChart(b.manual.year) : this._balanceChart(b);
+    return split ? { first, chart } : wrap(`<div class="balpair">${first}${chart}</div>`);
   }
 
   /** One bar per year entered by hand for every kind that has entries, the shown year highlighted. */
