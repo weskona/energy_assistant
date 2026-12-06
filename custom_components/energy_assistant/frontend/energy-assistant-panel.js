@@ -104,6 +104,7 @@ const STYLE = `
 .eb-card.res .resgrid{flex:1 0 auto}
 .eb-card.pickbar{height:42px;box-sizing:border-box}
 .pickspacer{height:42px}
+@media (max-width:959px){.pickspacer{display:none}}
 .resdrive{display:flex;align-items:center;gap:12px;margin-left:auto;border:1px solid var(--eb-tile-border);background:var(--eb-tile);border-radius:var(--eb-radius-tile);padding:8px 16px}
 .resdrive .car{color:var(--eb-green);display:flex;filter:drop-shadow(0 0 6px rgba(52,211,153,.55))}
 .resub{font-size:12.5px;color:var(--eb-muted)}
@@ -424,7 +425,6 @@ const STRINGS = {
     uFactPeak: "Peak",
     uFactBase: "Always on",
     uFactRun: "Running now for",
-    alTitle: "Notices",
     alFault: "Plant fault{plants}",
     alNegPrice: "The electricity price is negative ({price} ct/kWh): using power now pays",
     alLongRun: "{name} has been running for {dur} ({power})",
@@ -437,8 +437,6 @@ const STRINGS = {
     h_cost_mix: "The cost sensors of devices, labels and areas price a kWh by what the grid delivers at that moment: own solar power only costs the feed-in tariff that is lost by using it (with 100 % self-sufficiency that is all), grid power costs the price of the contract. Tick this to price everything at the grid price as before.",
     f_ev_consumption: "Electric car: consumption (kWh per 100 km, for the kilometres of the results)",
     liveTitle: "Right now",
-    liveHouse: "Consumption now",
-    liveFeed: "Feed-in",
     liveHouseOnly: "House",
     evSrcPv: "PV",
     evSrcGrid: "Grid",
@@ -467,7 +465,6 @@ const STRINGS = {
     pvSoc: "Storage: charge level sensor{cap}",
     stTitle: "Storage",
     stUnit: "Storage {n}",
-    stTotal: "Total",
     stEmptyAt: "Empty at",
     stFullAt: "Full at",
     stIn: "in {dur}",
@@ -531,7 +528,6 @@ const STRINGS = {
     uYear: "{kwh} kWh · {cost} per year",
     uYearKwh: "{kwh} kWh per year",
     uNone: "Not enough data yet",
-    tabBalance: "Balance",
     sectionEnergy: "Energy counters (kWh)",
     f_energy_solar: "PV production",
     f_energy_grid_import: "Grid import",
@@ -720,7 +716,6 @@ const STRINGS = {
     dEmptyAt: "Storage empty at",
     dFault: "Plant fault",
     evWallbox: "Wallbox",
-    evCharging: "Charging",
     evConnected: "Connected",
     evIdle: "Not connected",
     evSoc: "Charge level",
@@ -735,12 +730,10 @@ const STRINGS = {
     tPvSaves: "Solar saves",
     pvPlants: "PV by plant",
     intTitle: "Detected integrations",
-    intPv: "PV Assistant",
     intPvData: "PV Assistant: day figures, forecast and plant fault in the PV tab",
     intTariffy: "Tariffy: electricity price, costs and contract in the Costs tab",
     intEv: "EV Assistant: wallbox and today's charging in the EV tab ({n})",
     intAmortix: "Amortix: savings and payback in the Payback tab",
-    pvTitle: "PV Assistant detected",
     pvAsk: "PV Assistant is installed. Do you want to take over its sensors?",
     pvSolar: "Solar production: {n} sensors",
     pvStorage: "Storage: {parts}",
@@ -817,8 +810,6 @@ const STRINGS = {
     noLabelsDefined: "No labels exist in Home Assistant yet. Create them under Settings → Areas, labels & zones.",
     labelSensors1: "1 power sensor",
     labelSensorsN: "{n} power sensors",
-    deviceCount1: "1 device",
-    deviceCountN: "{n} devices",
     f_device_exclude: "Excluded sensors (never added by a pattern)",
     f_device_exclude_patterns: "Exclude patterns",
     addExcludePattern: "e.g. alpha_ess_*",
@@ -837,7 +828,6 @@ const STRINGS = {
     uFactPeak: "Spitze",
     uFactBase: "Dauerlast",
     uFactRun: "Läuft seit",
-    alTitle: "Hinweise",
     alFault: "Anlagenstörung{plants}",
     alNegPrice: "Der Strompreis ist negativ ({price} ct/kWh): Verbrauchen lohnt sich jetzt",
     alLongRun: "{name} läuft seit {dur} ({power})",
@@ -850,8 +840,6 @@ const STRINGS = {
     h_cost_mix: "Die Kostensensoren von Geräten, Labels und Bereichen bewerten eine kWh nach dem, was das Netz in dem Moment liefert: eigener Solarstrom kostet nur die Einspeisevergütung, die durch das Verbrauchen entgeht (bei 100 % Autarkie ist das alles), Netzstrom kostet den Preis des Vertrags. Hake das an, um wie bisher alles zum Netzpreis zu rechnen.",
     f_ev_consumption: "E-Auto: Verbrauch (kWh pro 100 km, für die Kilometer der Ergebnisse)",
     liveTitle: "Jetzt",
-    liveHouse: "Verbrauch jetzt",
-    liveFeed: "Einsp.",
     liveHouseOnly: "Haus",
     evSrcPv: "PV",
     evSrcGrid: "Netz",
@@ -880,7 +868,6 @@ const STRINGS = {
     pvSoc: "Speicher: Ladestand-Sensor{cap}",
     stTitle: "Speicher",
     stUnit: "Speicher {n}",
-    stTotal: "Gesamt",
     stEmptyAt: "Leer um",
     stFullAt: "Voll um",
     stIn: "in {dur}",
@@ -944,7 +931,6 @@ const STRINGS = {
     uYear: "{kwh} kWh · {cost} pro Jahr",
     uYearKwh: "{kwh} kWh pro Jahr",
     uNone: "Noch zu wenig Daten",
-    tabBalance: "Bilanz",
     sectionEnergy: "Energiezähler (kWh)",
     f_energy_solar: "PV-Erzeugung",
     f_energy_grid_import: "Netzbezug",
@@ -1133,7 +1119,6 @@ const STRINGS = {
     dEmptyAt: "Speicher leer um",
     dFault: "Anlagenstörung",
     evWallbox: "Wallbox",
-    evCharging: "Lädt",
     evConnected: "Verbunden",
     evIdle: "Nicht verbunden",
     evSoc: "Ladestand",
@@ -1148,12 +1133,10 @@ const STRINGS = {
     tPvSaves: "PV spart",
     pvPlants: "PV je Anlage",
     intTitle: "Erkannte Integrationen",
-    intPv: "PV Assistant",
     intPvData: "PV Assistant: Tagesbilanz, Prognose und Anlagenstörung im Tab PV",
     intTariffy: "Tariffy: Strompreis, Kosten und Vertrag im Tab Kosten",
     intEv: "EV Assistant: Wallbox und heutiges Laden im Tab EV ({n})",
     intAmortix: "Amortix: Einsparung und Amortisation im Tab Amortisation",
-    pvTitle: "PV Assistant erkannt",
     pvAsk: "PV Assistant ist installiert. Sollen die Sensoren übernommen werden?",
     pvSolar: "PV-Erzeugung: {n} Sensoren",
     pvStorage: "Speicher: {parts}",
@@ -1230,8 +1213,6 @@ const STRINGS = {
     noLabelsDefined: "In Home Assistant gibt es noch keine Labels. Anlegen unter Einstellungen → Bereiche, Labels & Zonen.",
     labelSensors1: "1 Leistungssensor",
     labelSensorsN: "{n} Leistungssensoren",
-    deviceCount1: "1 Gerät",
-    deviceCountN: "{n} Geräte",
     f_device_exclude: "Ausgeschlossene Sensoren (nie durch ein Muster)",
     f_device_exclude_patterns: "Ausschluss-Muster",
     addExcludePattern: "z. B. alpha_ess_*",
@@ -2041,6 +2022,15 @@ class EnergyAssistantPanel extends HTMLElement {
    * Energy Assistant (labels, areas, devices). Null without such a value.
    */
   async _evCostPeriod(entityId, win, range, fresh = false) {
+    return (await this._cumPeriod([entityId], win, range, fresh ? new Set([entityId]) : new Set())).get(entityId) ?? null;
+  }
+
+  /**
+   * What several cumulative sensors counted in one period, with one request for all of them. `fresh` are the ids of
+   * sensors of ours that have no statistics yet and counted from 0 (they are new). A Map of id -> value (null where it
+   * cannot be told); a failed request throws.
+   */
+  async _cumPeriod(ids, win, range, fresh = new Set()) {
     const now = Date.now();
     const live = win.end > now;
     const lead = 3 * 86400000; // the last value before the period is the start
@@ -2048,20 +2038,23 @@ class EnergyAssistantPanel extends HTMLElement {
       type: "recorder/statistics_during_period",
       start_time: new Date(win.start - lead).toISOString(),
       end_time: new Date(Math.min(win.end, now)).toISOString(),
-      statistic_ids: [entityId],
+      statistic_ids: ids,
       period: range === "day" ? "hour" : "day",
       types: ["max", "min", "state"],
     });
-    // A measurement sensor (EV Assistant) has max and min, a total sensor (the cost sensors of Energy Assistant) its state
-    const rows = (res?.[entityId] || []).map((r) => ({ t: typeof r.start === "number" ? r.start : Date.parse(r.start), max: r.state ?? r.max, min: r.min, total: r.state != null })).filter((r) => Number.isFinite(r.t));
-    const before = rows.filter((r) => r.t < win.start), inside = rows.filter((r) => r.t >= win.start);
-    // No value before the period: a total sensor started at 0 (it is new), a measurement sensor starts with its first minimum
-    // `fresh`: a total sensor of ours that has no statistics yet counted from 0 (it is new), its live value is the cost so far
-    const base = before.length ? before[before.length - 1].max : inside.length ? (inside[0].total ? 0 : inside[0].min) : fresh && live ? 0 : null;
-    const state = parseFloat(this._hass?.states?.[entityId]?.state);
-    const end = live && Number.isFinite(state) ? state : inside.length ? inside[inside.length - 1].max : base;
-    if (!Number.isFinite(base) || !Number.isFinite(end)) return null;
-    return Math.max(0, end - base);
+    const out = new Map();
+    for (const entityId of ids) {
+      // A measurement sensor (EV Assistant) has max and min, a total sensor (the cost sensors of Energy Assistant) its state
+      const rows = (res?.[entityId] || []).map((r) => ({ t: typeof r.start === "number" ? r.start : Date.parse(r.start), max: r.state ?? r.max, min: r.min, total: r.state != null })).filter((r) => Number.isFinite(r.t));
+      const before = rows.filter((r) => r.t < win.start), inside = rows.filter((r) => r.t >= win.start);
+      // `fresh`: a total sensor of ours that has no statistics yet counted from 0 (it is new), its live value is the cost so far
+      // No value before the period: a total sensor started at 0 (it is new), a measurement sensor starts with its first minimum
+      const base = before.length ? before[before.length - 1].max : inside.length ? (inside[0].total ? 0 : inside[0].min) : fresh.has(entityId) && live ? 0 : null;
+      const state = parseFloat(this._hass?.states?.[entityId]?.state);
+      const end = live && Number.isFinite(state) ? state : inside.length ? inside[inside.length - 1].max : base;
+      out.set(entityId, Number.isFinite(base) && Number.isFinite(end) ? Math.max(0, end - base) : null);
+    }
+    return out;
   }
 
   /** The EV Assistant vehicle whose wallbox power sensor is this device (with a cost sensor), or null. */
@@ -2100,18 +2093,19 @@ class EnergyAssistantPanel extends HTMLElement {
     if (!sources.length) return;
     const wanted = this._tab === "costs" ? ["day", "week", "month", "year"].map((r) => [r, 0]) : [[this._usRange ?? "day", this._usOff ?? 0]];
     this._evCosts = this._evCosts || new Map();
-    const todo = [];
-    for (const id of sources) for (const [r, o] of wanted) {
-      const hit = this._evCosts.get(`${id}|${r}|${o}`);
-      if (!hit || Date.now() - hit.at > 5 * 60 * 1000) todo.push([id, r, o]);
+    // Per period the sources that are not loaded yet or older than five minutes; one request per period for all of them
+    const todo = new Map();
+    for (const [r, o] of wanted) {
+      const ids = sources.filter((id) => { const hit = this._evCosts.get(`${id}|${r}|${o}`); return !hit || Date.now() - hit.at > 5 * 60 * 1000; });
+      if (ids.length) todo.set(`${r}|${o}`, { r, o, ids });
     }
-    if (!todo.length) return;
+    if (!todo.size) return;
     this._evCostLoading = true;
     try {
-      for (const [id, r, o] of todo) {
-        let v = null;
-        try { v = await this._evCostPeriod(id, this._balWindow(r, o), r, groupIds.has(id)); } catch (e) { console.info("Energy Assistant: could not load the cost of the home charging", e); }
-        this._evCosts.set(`${id}|${r}|${o}`, { v, at: Date.now() });
+      for (const { r, o, ids } of todo.values()) {
+        let values = new Map();
+        try { values = await this._cumPeriod(ids, this._balWindow(r, o), r, groupIds); } catch (e) { console.info("Energy Assistant: could not load the cost of the period", e); }
+        for (const id of ids) this._evCosts.set(`${id}|${r}|${o}`, { v: values.get(id) ?? null, at: Date.now() });
       }
     } finally {
       this._evCostLoading = false;
@@ -4633,8 +4627,6 @@ class EnergyAssistantPanel extends HTMLElement {
       <div class="mlist" id="${P.list}">${this._renderPickerRows(kind, ro)}</div>`;
   }
 
-  _labelPicker() { return this._picker("label"); }
-  _renderLabelRows(ro) { return this._renderPickerRows("label", ro); }
   _renderLabelPicker(ro) { return this._renderPicker("label", ro); }
 
   /**
@@ -5925,10 +5917,6 @@ class EnergyAssistantPanel extends HTMLElement {
   }
 
   /**
-   * Replace the markup of the page. Home Assistant sends new values all the time, so this happens
-   * often. The scroll position of the expanded lists is kept, otherwise they jump back to the top.
-   */
-  /**
    * The picture beside the card *Right now* is taller than the card and reaches up beside the top bar. Its size is
    * chosen so that the top of the sun (or of the moon) stands on the same height as the top of the tab bar: the picture
    * is as high as the card plus the distance between the card and the tab bar, as long as the card keeps its minimum
@@ -5950,11 +5938,11 @@ class EnergyAssistantPanel extends HTMLElement {
       const pad = parseFloat(hero.style.paddingTop) || 0;
       const cardBox = card.getBoundingClientRect();
       const frac = (parseFloat(svg.dataset.top) || 12.4) / 290;
-      // The height of the picture that puts its top on the top of the tab bar. The picture is as wide as its column plus the
-      // 24 % of it (less 30 px) that reaches into the card: the grass goes under the edge of the card, the house ends a little
-      // before it, so the border of the card stays visible. It is as high as its drawing allows. The card beside it keeps a minimum width, so the picture gives way when needed.
-      // The picture is as big as next to the card of the Power tab (the card there stands 80 px below the tab bar), also when
-      // something else (the period picker) stands above the card.
+      // The height of the picture that puts its top on the top of the tab bar. It is sized as next to the card of the Power
+      // tab (the card there stands 80 px below the tab bar), also when something else (the period picker) stands above the card.
+      // The picture is as wide as its column plus the 24 % of it (less 30 px) that reaches into the card: the grass goes under
+      // the edge of the card, the house ends a little before it, so the border of the card stays visible. The card beside it
+      // keeps a minimum width, so the picture gives way when needed.
       const height = (Math.min(cardBox.top - pad - tabsTop, 80) + cardBox.height + 8) / (1 - frac);
       const ratio = (svg.viewBox?.baseVal?.width || 424) / 290;
       const resx = parseFloat(hero.style.getPropertyValue("--resx")) || 1;
@@ -5971,6 +5959,10 @@ class EnergyAssistantPanel extends HTMLElement {
     }
   }
 
+  /**
+   * Replace the markup of the page. Home Assistant sends new values all the time, so this happens
+   * often. The scroll position of the expanded lists is kept, otherwise they jump back to the top.
+   */
   _swapMarkup(content, html) {
     // Keyed by the title of the card, so the positions stay with their list when lists come and go.
     const key = (el) => el.closest(".eb-card")?.querySelector(".eb-title")?.textContent;
