@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Base load card beside the balance:** the card *Base load* is new designed (the base load as one big number with its hint, under it rows: per year, cost per year, always-on devices, avoidable standby) and stands on the right half of the width beside the card *Balance*; the chart *Energy per period* now spans the whole width below them (one card under the other on a narrow screen).
+
 ## [0.43.1] - 2026-12-06
 
 ### Changed
