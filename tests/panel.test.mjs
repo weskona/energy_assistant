@@ -911,12 +911,12 @@ function pickerPanel(selected = []) {
   return p;
 }
 const lseg = (value) => ({ target: { closest: (s) => (s === "[data-lseg]" ? { dataset: { lseg: value } } : null) } });
-const names = (p) => p._labelPicker().shown.map((x) => x.item.name);
+const names = (p) => p._picker("label").shown.map((x) => x.item.name);
 
 test("label picker: only labels with power sensors are offered", () => {
   const p = pickerPanel();
   assert.deepEqual(names(p), ["Klima", "Licht"]);
-  assert.equal(p._labelPicker().counts.all, 2);
+  assert.equal(p._picker("label").counts.all, 2);
 });
 
 test("label picker: a selected label without power sensors stays so it can be unselected", () => {
@@ -937,7 +937,7 @@ test("label picker: hint when no label has power sensors", () => {
 test("label picker: activity filter uses the summed power of the label", () => {
   const p = pickerPanel();
   p._hass.states["sensor.licht_flur_leistung"].state = "2"; // Licht drops below 5 W
-  assert.deepEqual(p._labelPicker().counts, { all: 2, active: 1, idle: 1, selected: 0, unselected: 2 });
+  assert.deepEqual(p._picker("label").counts, { all: 2, active: 1, idle: 1, selected: 0, unselected: 2 });
   p._onClick(lseg("state:active"));
   assert.deepEqual(names(p), ["Klima"]);
   p._onClick(lseg("state:idle"));
@@ -957,7 +957,7 @@ test("label picker: selection filter and combination with the text filter", () =
   assert.deepEqual(names(p), ["Licht"]);
   p._onClick(lseg("state:idle"));
   assert.deepEqual(names(p), []);
-  assert.match(p._renderLabelRows(false), /No label matches the filters/);
+  assert.match(p._renderPickerRows("label", false), /No label matches the filters/);
 });
 
 test("label picker: the filter also finds labels by their id", () => {
@@ -5284,7 +5284,7 @@ test("wallbox cost: the values are loaded for the shown period, in the Costs tab
   const p = evCostPanel();
   p._render = () => {};
   const calls = [];
-  p._evCostPeriod = async (id, win, range) => { calls.push(range); return 1; };
+  p._cumPeriod = async (ids, win, range) => { calls.push(range); return new Map(ids.map((id) => [id, 1])); };
   p._tab = "usage";
   p._usRange = "month";
   p._usOff = -1;
@@ -5299,7 +5299,7 @@ test("wallbox cost: the values are loaded for the shown period, in the Costs tab
   // no EV Assistant or no cost sensor: nothing to load
   const q = evCostPanel();
   q._int = { ev_assistant: { vehicles: [{ name: "EV", live: "x", wallbox_power: "sensor.c", home_cost: null }] } };
-  q._evCostPeriod = async () => { throw new Error("must not be called"); };
+  q._cumPeriod = async () => { throw new Error("must not be called"); };
   await q._maybeLoadEvCost();
 });
 
@@ -5637,10 +5637,12 @@ test("cost totals: the loader asks for the totals of the labels, areas and devic
   p._cfg.device_ids = [];
   assert.deepEqual(p._groupCostIds().sort(), ["sensor.c1", "sensor.c2"]);
   const asked = [];
-  p._hass.callWS = async (m) => { asked.push(m.statistic_ids[0]); return {}; };
+  p._hass.callWS = async (m) => { asked.push(m.statistic_ids); return {}; };
   p._render = () => {};
   await p._maybeLoadEvCost();
-  assert.ok(asked.includes("sensor.c1") && asked.includes("sensor.c2"));
+  // one request per period (day, week, month, year) for all the totals together, not one per sensor
+  assert.equal(asked.length, 4);
+  assert.ok(asked.every((ids) => ids.includes("sensor.c1") && ids.includes("sensor.c2")));
   assert.equal(p._evCosts.get("sensor.c1|year|0").v, 0.4); // new sensors without statistics: the live value
 });
 
@@ -5747,4 +5749,28 @@ test("balance: the rows are in the order consumption, production, grid import, f
   assert.ok(order.every((i) => i > -1), String(order));
   assert.deepEqual([...order].sort((a, b) => a - b), order); // in this order
   assert.ok(html.indexOf('class="baldials"') > order[5]); // the dials under the rows
+});
+
+test("cost totals: several sensors are read with one request and each gets its own difference", async () => {
+  const p = labelCostPanel();
+  const H = 3600000;
+  const win = { start: Date.now() - 5 * H, end: Date.now() + H };
+  let requests = 0;
+  p._hass.states["sensor.a"] = { state: "12.5", attributes: {} };
+  p._hass.states["sensor.b"] = { state: "3", attributes: {} };
+  p._hass.callWS = async (m) => {
+    requests += 1;
+    assert.deepEqual(m.statistic_ids, ["sensor.a", "sensor.b", "sensor.new"]);
+    return {
+      "sensor.a": [{ start: win.start - H, state: 10 }, { start: win.start + H, state: 11 }],
+      "sensor.b": [{ start: win.start - H, state: 2 }],
+    };
+  };
+  const out = await p._cumPeriod(["sensor.a", "sensor.b", "sensor.new"], win, "day", new Set(["sensor.new"]));
+  assert.equal(requests, 1);
+  assert.equal(out.get("sensor.a"), 2.5);
+  assert.equal(out.get("sensor.b"), 1);
+  assert.equal(out.get("sensor.new"), 0); // new, nothing counted yet
+  p._hass.states["sensor.new"] = { state: "0.4", attributes: {} };
+  assert.equal((await p._cumPeriod(["sensor.a", "sensor.b", "sensor.new"], win, "day", new Set(["sensor.new"]))).get("sensor.new"), 0.4);
 });
