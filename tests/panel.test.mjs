@@ -5739,7 +5739,7 @@ test("balance: the card and the chart of the periods stand side by side, each on
   assert.ok(html.indexOf("Energy per period") > html.indexOf('class="balgrid"')); // the chart is the second card of the pair
   const src = fs.readFileSync(new URL("../custom_components/energy_assistant/frontend/energy-assistant-panel.js", import.meta.url), "utf8");
   assert.match(src, /\.balpair\{display:grid;grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\)/);
-  assert.match(src, /@media \(max-width:1100px\)\{\.balpair\{grid-template-columns:minmax\(0,1fr\)\}/); // one under the other on a narrow screen
+  assert.match(src, /@media \(max-width:1599px\)\{\.balpair\{grid-template-columns:minmax\(0,1fr\)\}/); // one under the other on a narrow screen
 });
 
 test("balance: the rows are in the order consumption, production, grid import, feed-in, to the battery, from the battery; the dials come after them", () => {
