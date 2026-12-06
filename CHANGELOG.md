@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.44.0] - 2026-12-06
+
 ### Changed
 
 - **Base load card beside the balance:** the card *Base load* is new designed (the base load as one big number with its hint, under it rows: per year, cost per year, always-on devices, avoidable standby) and stands on the right half of the width beside the card *Balance*; the chart *Energy per period* now spans the whole width below them (one card under the other on a narrow screen).
@@ -641,7 +643,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - GitHub workflows: CI (Hassfest, HACS validation, Ruff, pytest, Node tests), changelog check,
   automatic tag and release on merge when the version in `manifest.json` is new, Dependabot.
 
-[Unreleased]: https://github.com/weskona/energy_assistant/compare/v0.43.1...HEAD
+[Unreleased]: https://github.com/weskona/energy_assistant/compare/v0.44.0...HEAD
+[0.44.0]: https://github.com/weskona/energy_assistant/compare/v0.43.1...v0.44.0
 [0.43.1]: https://github.com/weskona/energy_assistant/compare/v0.43.0...v0.43.1
 [0.43.0]: https://github.com/weskona/energy_assistant/compare/v0.42.0...v0.43.0
 [0.42.0]: https://github.com/weskona/energy_assistant/compare/v0.41.0...v0.42.0
