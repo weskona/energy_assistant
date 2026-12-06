@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.43.1] - 2026-12-06
+
 ### Changed
 
 - **Costs tab loads faster:** the cost totals of all labels, areas and devices (and the home charging cost of the wallbox) are read with one request per period (day, week, month, year) instead of one request per sensor and period.
@@ -635,7 +637,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - GitHub workflows: CI (Hassfest, HACS validation, Ruff, pytest, Node tests), changelog check,
   automatic tag and release on merge when the version in `manifest.json` is new, Dependabot.
 
-[Unreleased]: https://github.com/weskona/energy_assistant/compare/v0.43.0...HEAD
+[Unreleased]: https://github.com/weskona/energy_assistant/compare/v0.43.1...HEAD
+[0.43.1]: https://github.com/weskona/energy_assistant/compare/v0.43.0...v0.43.1
 [0.43.0]: https://github.com/weskona/energy_assistant/compare/v0.42.0...v0.43.0
 [0.42.0]: https://github.com/weskona/energy_assistant/compare/v0.41.0...v0.42.0
 [0.41.0]: https://github.com/weskona/energy_assistant/compare/v0.40.2...v0.41.0
