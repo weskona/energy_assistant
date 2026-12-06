@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.44.2] - 2026-12-06
+
+### Fixed
+
+- Laptop screens (about 1280 to 1500 px wide): the cost column of the Power and Consumption cards is no longer cut off at the right edge; it moves into its own row below the numbers. Balance and base load stand one under the other up to 1600 px, so names and values in the balance no longer overlap.
+
 ## [0.44.1] - 2026-12-06
 
 ### Fixed
@@ -649,7 +655,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - GitHub workflows: CI (Hassfest, HACS validation, Ruff, pytest, Node tests), changelog check,
   automatic tag and release on merge when the version in `manifest.json` is new, Dependabot.
 
-[Unreleased]: https://github.com/weskona/energy_assistant/compare/v0.44.1...HEAD
+[Unreleased]: https://github.com/weskona/energy_assistant/compare/v0.44.2...HEAD
+[0.44.2]: https://github.com/weskona/energy_assistant/compare/v0.44.1...v0.44.2
 [0.44.1]: https://github.com/weskona/energy_assistant/compare/v0.44.0...v0.44.1
 [0.44.0]: https://github.com/weskona/energy_assistant/compare/v0.43.1...v0.44.0
 [0.43.1]: https://github.com/weskona/energy_assistant/compare/v0.43.0...v0.43.1
