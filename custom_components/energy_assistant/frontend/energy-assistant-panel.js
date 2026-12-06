@@ -417,6 +417,31 @@ details.tableview th:first-child{text-align:left;font-weight:400}
 .tab{flex:none;padding:8px 12px;font-size:13px}
 .top .tabs{justify-self:stretch}
 }
+/* Phone: everything that has two columns or a fixed height on a wide screen stands in one column (these rules come last so they win) */
+@media (max-width:640px){
+.eb-card.pickbar{height:auto;min-height:42px;padding:8px 12px}
+.pickbar .bpick .nav{margin-left:0;width:100%;justify-content:space-between}
+.bpick .lab{min-width:0;flex:1}
+.resgrid:not(.three){grid-template-columns:minmax(0,1fr)}
+.resgrid.three .resl{padding-right:0}
+.resgrid.three .resr{padding-left:0}
+.resgrid.three .resnum,.resnum{font-size:44px}
+.resnum{flex-wrap:wrap;row-gap:14px}
+.resnum .duo{margin-left:0;width:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.resself.live{gap:8px}
+.resself.live .resring,.resself.live .resring .donut{width:60px;height:60px}
+.resself.live .resbig{font-size:24px}
+.resself.live .reslab2{font-size:12px}
+.resself.live .dtext{padding-top:2px}
+.stackleg{flex-wrap:wrap;gap:4px 14px}
+.resnum .resself{margin-left:0}
+.balpair .ballist{grid-template-columns:minmax(0,1fr)}
+.balpair .baldials{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.eb-card.res{min-height:0}
+.resm .resself.live{width:auto}
+.resm .resself.live .dtext{margin:0}
+.resfoot{padding-left:18px}
+}
 `;
 
 // English is the base language, German is the only translation.

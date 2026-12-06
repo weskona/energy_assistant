@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.44.1] - 2026-12-06
+
+### Fixed
+
+- **Phone layout of the Consumption tab:** the period picker no longer overlaps the card (its height is free on a phone and the date goes to its own line), the card *Consumption* is one column (the two dials side by side, the savings below), the legend of the sources wraps instead of being cut off, and the rows of the balance are one column so names and values no longer lie over each other. The storage dial in the card of the Power tab is no longer pushed to the middle on a phone.
+
 ## [0.44.0] - 2026-12-06
 
 ### Changed
@@ -643,7 +649,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - GitHub workflows: CI (Hassfest, HACS validation, Ruff, pytest, Node tests), changelog check,
   automatic tag and release on merge when the version in `manifest.json` is new, Dependabot.
 
-[Unreleased]: https://github.com/weskona/energy_assistant/compare/v0.44.0...HEAD
+[Unreleased]: https://github.com/weskona/energy_assistant/compare/v0.44.1...HEAD
+[0.44.1]: https://github.com/weskona/energy_assistant/compare/v0.44.0...v0.44.1
 [0.44.0]: https://github.com/weskona/energy_assistant/compare/v0.43.1...v0.44.0
 [0.43.1]: https://github.com/weskona/energy_assistant/compare/v0.43.0...v0.43.1
 [0.43.0]: https://github.com/weskona/energy_assistant/compare/v0.42.0...v0.43.0
