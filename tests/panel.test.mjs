@@ -5786,3 +5786,13 @@ test("phone: the cards of the Consumption tab have one column and a free height,
   // it is the last rule block of the style (so it wins over the wide-screen rules above it)
   assert.ok(src.indexOf("/* Phone: everything that has two columns") > src.indexOf(".balpair .baldials{"));
 });
+
+test('laptop widths: the cost column drops into its own row instead of being cut off', () => {
+  const src = fs.readFileSync(new URL("../custom_components/energy_assistant/frontend/energy-assistant-panel.js", import.meta.url), "utf8");
+  const m = src.match(/\/\* Laptop:[\s\S]*?\n\}\n/);
+  assert.ok(m, 'laptop block');
+  assert.match(m[0], /@media \(min-width:641px\) and \(max-width:1499px\)/);
+  assert.match(m[0], /\.resgrid \.resr,\.resgrid\.three \.resr\{grid-column:1\/-1/);
+  assert.ok(src.indexOf('/* Laptop:') < src.indexOf('/* Phone: everything'));
+  assert.match(src, /\.balpair \.blab\{min-width:0;overflow:hidden;text-overflow:ellipsis\}/);
+});

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Laptop screens (about 1280 to 1500 px wide): the cost column of the Power and Consumption cards is no longer cut off at the right edge; it moves into its own row below the numbers. Balance and base load stand one under the other up to 1600 px, so names and values in the balance no longer overlap.
+
 ## [0.44.1] - 2026-12-06
 
 ### Fixed

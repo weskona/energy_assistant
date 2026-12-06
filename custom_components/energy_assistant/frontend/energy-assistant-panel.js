@@ -209,7 +209,8 @@ const STYLE = `
 .balpair .blab{font-size:13px}
 .balpair .baldials{flex-direction:row;gap:48px;flex-wrap:wrap;justify-content:center}
 .balpair .baldials .resself.live{padding:0}
-@media (max-width:1100px){.balpair{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:1599px){.balpair{grid-template-columns:minmax(0,1fr)}}
+.balpair .blab{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .basegrid{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:10px}
 .basebig .reslab2{font-size:13px;color:var(--eb-muted)}
 .basebig .resbig{font-size:44px;line-height:1.05}
@@ -416,6 +417,15 @@ details.tableview th:first-child{text-align:left;font-weight:400}
 .tabs::-webkit-scrollbar{display:none}
 .tab{flex:none;padding:8px 12px;font-size:13px}
 .top .tabs{justify-self:stretch}
+}
+/* Laptop: with less than about 860 px for the card the cost column drops into its own row under the numbers instead of being cut off */
+@media (min-width:641px) and (max-width:1499px){
+.resgrid.three{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+.resgrid:not(.three){grid-template-columns:minmax(0,1fr)}
+.resgrid .resl{border-right:0}
+.resgrid:not(.three) .resl{padding-right:0}
+.resgrid.three .resm{border-right:0;padding-right:0}
+.resgrid .resr,.resgrid.three .resr{grid-column:1/-1;padding:16px 0 0;margin-top:16px;border-top:1px solid var(--eb-line);flex-direction:row;flex-wrap:wrap;align-items:flex-end;justify-content:flex-start;gap:6px 40px}
 }
 /* Phone: everything that has two columns or a fixed height on a wide screen stands in one column (these rules come last so they win) */
 @media (max-width:640px){
