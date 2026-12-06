@@ -5774,3 +5774,15 @@ test("cost totals: several sensors are read with one request and each gets its o
   p._hass.states["sensor.new"] = { state: "0.4", attributes: {} };
   assert.equal((await p._cumPeriod(["sensor.a", "sensor.b", "sensor.new"], win, "day", new Set(["sensor.new"]))).get("sensor.new"), 0.4);
 });
+
+test("phone: the cards of the Consumption tab have one column and a free height, the rules come last in the style", () => {
+  const src = fs.readFileSync(new URL("../custom_components/energy_assistant/frontend/energy-assistant-panel.js", import.meta.url), "utf8");
+  const phone = src.slice(src.indexOf("/* Phone: everything that has two columns"));
+  assert.ok(phone.length > 100);
+  assert.match(phone, /\.eb-card\.pickbar\{height:auto/); // the picker wraps its date, so it needs room
+  assert.match(phone, /\.resgrid:not\(\.three\)\{grid-template-columns:minmax\(0,1fr\)\}/); // the card is one column
+  assert.match(phone, /\.balpair \.ballist\{grid-template-columns:minmax\(0,1fr\)\}/); // names and values do not overlap
+  assert.match(phone, /\.stackleg\{flex-wrap:wrap/); // the legend wraps instead of being cut off
+  // it is the last rule block of the style (so it wins over the wide-screen rules above it)
+  assert.ok(src.indexOf("/* Phone: everything that has two columns") > src.indexOf(".balpair .baldials{"));
+});
