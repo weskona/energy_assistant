@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.44.3] - 2026-12-08
+
 ### Changed
 
 - The changelog check skips pull requests opened by Dependabot (they never edit `CHANGELOG.md`); the `skip-changelog` label still works for others.
@@ -659,7 +661,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - GitHub workflows: CI (Hassfest, HACS validation, Ruff, pytest, Node tests), changelog check,
   automatic tag and release on merge when the version in `manifest.json` is new, Dependabot.
 
-[Unreleased]: https://github.com/weskona/energy_assistant/compare/v0.44.2...HEAD
+[Unreleased]: https://github.com/weskona/energy_assistant/compare/v0.44.3...HEAD
+[0.44.3]: https://github.com/weskona/energy_assistant/compare/v0.44.2...v0.44.3
 [0.44.2]: https://github.com/weskona/energy_assistant/compare/v0.44.1...v0.44.2
 [0.44.1]: https://github.com/weskona/energy_assistant/compare/v0.44.0...v0.44.1
 [0.44.0]: https://github.com/weskona/energy_assistant/compare/v0.43.1...v0.44.0
