@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The changelog check skips pull requests opened by Dependabot (they never edit `CHANGELOG.md`); the `skip-changelog` label still works for others.
+
 ## [0.44.2] - 2026-12-06
 
 ### Fixed
